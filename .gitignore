@@ -1,41 +1,36 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Dependencies & build output
+node_modules/
+dist/
+dist-ssr/
+.vite/
+.vercel/
+coverage/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# Environment & secrets (never commit keys or tokens)
+.env
+.env.*
+!.env.example
 *.pem
+*.key
+*.p12
 
-# debug
+# Reference repos, local notes & third-party source (never enter this repo)
+shivam.app/
+reference/
+REFERENCE-NOTES.md
+
+# Local PDFs, raw media downloads & temporary artifacts
+*.pdf
+videoplayback.*
+*.tmp
+*.bak
+
+# Logs & OS/editor files
+*.log
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json

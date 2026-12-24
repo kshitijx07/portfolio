@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KSHITIJ — Cloud &amp; Generative AI</title>
+  <meta name="description" content="KSHITIJ — Issue #01: Cloud & Generative AI. A scroll-driven 3D portfolio by Kshitij Kumbhar — multi-agent RAG, AWS EKS, and competitive programming.">
+  <meta name="theme-color" content="#0a3b82">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="KSHITIJ — Kshitij Kumbhar">
+  <meta property="og:description" content="One horizon line connecting Cloud & Generative AI engineering, projects, and live stats.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"Person","name":"Kshitij Kumbhar","jobTitle":"Cloud & Generative AI Engineering Intern","worksFor":{"@type":"Organization","name":"Colgate Global Business Services"},"alumniOf":{"@type":"CollegeOrUniversity","name":"MIT Academy of Engineering, Pune"},"sameAs":["https://github.com/kshitijx07","https://www.linkedin.com/in/kshitij-kumbhar-369777x","https://leetcode.com/u/kshitij72/","https://codeforces.com/profile/kshitij___x07"]}
+  </script>
+  <script>
+    (function (c) {
+      c.add('js');
+      if (!('WebGL2RenderingContext' in window)) return;
+      c.add('film');
+      setTimeout(function () { if (!c.contains('ready')) c.remove('film'); }, 9000);
+    })(document.documentElement.classList);
+  </script>
+</head>
+<body>
+  <a class="skip" href="#credits">skip to credits</a>
+
+  <div class="stage" aria-hidden="true"><canvas id="film-canvas"></canvas></div>
+
+  <!-- Minimal Responsive Top Frame (adapts seamlessly from 320px phones to ultrawide) -->
+  <header class="frame-top">
+    <a class="brand" href="#title" aria-label="Kshitij home">
+      <svg class="emblem" viewBox="0 0 100 116" aria-hidden="true" fill="currentColor">
+        <path d="M47.6 33.4 46.5 29.8 48.8 31.8 50 30.8 51.2 31.8 53.5 29.8 52.4 33.4 53.8 36.2 53.6 42.2 55.6 49.4 51.2 71.2 50 68.8 48.8 71.2 44.4 49.4 46.4 42.2 46.2 36.2Z"/>
+        <path d="M46.4 35.6 31.4 31.4 26.2 16.8 34.4 5.2 29.6 17.8 34.2 28.4 46.8 33.2Z"/>
+        <path d="M53.6 35.6 68.6 31.4 73.8 16.8 65.6 5.2 70.4 17.8 65.8 28.4 53.2 33.2Z"/>
+        <path d="M45.8 38.4 21.4 41 18.2 29.6 27.6 6.2 22.6 29.2 25.6 37.2 45.4 36.2Z"/>
+        <path d="M54.2 38.4 78.6 41 81.8 29.6 72.4 6.2 77.4 29.2 74.4 37.2 54.6 36.2Z"/>
+        <path d="M45.8 41.2 17.2 56.8 19.4 79.4 26 103.2 22.8 78.2 21.8 58.6 46.4 43.4Z"/>
+        <path d="M54.2 41.2 82.8 56.8 80.6 79.4 74 103.2 77.2 78.2 78.2 58.6 53.6 43.4Z"/>
+        <path d="M46.8 43.2 35.2 54.8 36.6 86.8 44.6 111 40.6 85.8 39.6 56.4 47.8 45Z"/>
+        <path d="M53.2 43.2 64.8 54.8 63.4 86.8 55.4 111 59.4 85.8 60.4 56.4 52.2 45Z"/>
+      </svg>
+      <span class="brand-text">KSHITIJ</span>
+    </a>
+
+    <div class="top-actions">
+      <!-- Single sound/pause control pair: repositions bottom-left on desktop, inline top-right on phone/tablet -->
+      <div class="utility">
+        <button type="button" id="sound" aria-pressed="false" aria-label="Toggle sound">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z"/><path class="wave" d="M13.5 7a4 4 0 0 1 0 6M15.7 4.8a7 7 0 0 1 0 10.4"/><path class="mute" d="m14 8 4 4m0-4-4 4"/></svg>
+          <span>sound off</span>
+        </button>
+        <button type="button" id="pause" aria-pressed="false" aria-label="Pause film">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/><path class="tri" d="m6 4 10 6-10 6z"/></svg>
+          <span>pause</span>
+        </button>
+      </div>
+      <a class="pill cv-pill" href="/resume.html">Resume</a>
+      <button type="button" class="pill solid" id="menu-open" aria-expanded="false" aria-controls="poster-menu">Menu</button>
+    </div>
+  </header>
+
+  <!-- Desktop Right-Edge Vertical Chapter Dots -->
+  <nav class="edge-dots" aria-label="Chapters">
+    <ol>
+      <li><a href="#title" aria-label="00 Cover"><em>00 Cover</em><i></i></a></li>
+      <li><a href="#test-1" aria-label="01 Origin"><em>01 Origin</em><i></i></a></li>
+      <li><a href="#test-2" aria-label="02 The Fall"><em>02 The Fall</em><i></i></a></li>
+      <li><a href="#test-3" aria-label="03 Dual Signal"><em>03 Dual Signal</em><i></i></a></li>
+      <li><a href="#test-4" aria-label="04 Night Shift"><em>04 Night Shift</em><i></i></a></li>
+      <li><a href="#test-5" aria-label="05 DSA Studio"><em>05 DSA Studio</em><i></i></a></li>
+      <li><a href="#test-6" aria-label="06 HostelHub"><em>06 HostelHub</em><i></i></a></li>
+      <li><a href="#test-7" aria-label="07 Colgate GBS"><em>07 Colgate GBS</em><i></i></a></li>
+      <li><a href="#test-8" aria-label="08 Horizon"><em>08 Horizon</em><i></i></a></li>
+      <li><a href="#credits" aria-label="09 Credits"><em>09 Credits</em><i></i></a></li>
+    </ol>
+  </nav>
+
+  <!-- Mobile & Portrait-Tablet Bottom Chapter Strip (shivam.app style) -->
+  <nav class="tests" aria-label="Chapters mobile">
+    <ol>
+      <li><a href="#test-1" aria-label="chapter 1, origin">1</a></li>
+      <li><a href="#test-2" aria-label="chapter 2, the fall">2</a></li>
+      <li><a href="#test-3" aria-label="chapter 3, dual signal">3</a></li>
+      <li><a href="#test-4" aria-label="chapter 4, night shift">4</a></li>
+      <li><a href="#test-5" aria-label="chapter 5, dsa studio">5</a></li>
+      <li><a href="#test-6" aria-label="chapter 6, hostelhub">6</a></li>
+      <li><a href="#test-7" aria-label="chapter 7, colgate gbs">7</a></li>
+      <li><a href="#test-8" aria-label="chapter 8, horizon">8</a></li>
+      <li><a href="#credits" class="end">credits</a></li>
+    </ol>
+  </nav>
+
+  <!-- Full-screen Poster Menu Overlay -->
+  <div class="poster-menu" id="poster-menu" role="dialog" aria-modal="true" aria-label="Chapter menu" hidden>
+    <div class="menu-head">
+      <span class="badge-tag">ISSUE #01 · ARCHIVE</span>
+      <button type="button" class="pill" id="menu-close">Close ✕</button>
+    </div>
+    <ol class="menu-list">
+      <li><a href="#title"><span>00</span>Cover · KSHITIJ</a></li>
+      <li><a href="#test-1"><span>01</span>Origin · Satara</a></li>
+      <li><a href="#test-2"><span>02</span>The Fall · Crack!</a></li>
+      <li><a href="#test-3"><span>03</span>Dual Signal · Thwip!</a></li>
+      <li><a href="#test-4"><span>04</span>Night Shift · Climb</a></li>
+      <li><a href="#test-5"><span>05</span>DSA Studio · Rigs</a></li>
+      <li><a href="#test-6"><span>06</span>HostelHub · EKS</a></li>
+      <li><a href="#test-7"><span>07</span>Colgate GBS · −60%</a></li>
+      <li><a href="#test-8"><span>08</span>Horizon Finale</a></li>
+      <li><a href="#credits"><span>09</span>Issue Credits</a></li>
+    </ol>
+    <div class="menu-foot">
+      <a href="/resume.html">Open Dossier / Resume ↗</a>
+      <a href="mailto:kshitijkumbhar007@gmail.com">kshitijkumbhar007@gmail.com</a>
+    </div>
+  </div>
+
+  <!-- Hidden status hooks retained safely for main.ts engine -->
+  <span id="status" hidden><span id="status-text"></span><span id="status-test"></span></span>
+
+  <main id="film">
+    <!-- Screen 0: clean monumental opening -->
+    <section class="shot" style="--len:135" data-status="in queue">
+      <span class="mark" id="title"></span>
+      <div class="cue title-hero" data-from="-1" data-to="0.46" data-on>
+        <div class="title-lockup">
+          <h1>Kshitij <span class="keep">Kumbhar</span></h1>
+        </div>
+        <div class="scroll-cue" aria-hidden="true">
+          <span>scroll</span>
+          <i></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 1: Identity & Origin -->
+    <section class="shot" style="--len:190" data-status="passed test 1">
+      <span class="mark" id="test-1" style="--at:.2"></span>
+      <div class="cue plate left" data-from="0.1" data-to="0.72">
+        <span class="act-num">01</span>
+        <span class="badge-tag amber">ORIGIN · SATARA → PUNE</span>
+        <h2>The Kid From Satara.</h2>
+        <p class="detail">Kshitij Kumbhar · Cloud &amp; Generative AI. <a href="/resume.html">Read the dossier ↗</a></p>
+        <ol class="tri-facts">
+          <li><b>Student</b> — MIT AoE Pune, B.Tech CE 2027 · CGPA 8.48/10</li>
+          <li><b>Roots</b> — SSC 97% (2021) · HSC 84.17% (2023), Satara</li>
+          <li><b>Field Work</b> — Colgate Global Business Services, Mumbai</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Screen 2: Shatter -->
+    <section class="shot" style="--len:170" data-status="shatter on test 2" data-bad>
+      <span class="mark" id="test-2" style="--at:.24"></span>
+      <div class="cue plate right" data-from="0.2" data-to="0.78">
+        <span class="act-num">02</span>
+        <span class="badge-tag red">CRACK!</span>
+        <h2>Every Hero Falls Before The Suit Fits.</h2>
+        <p class="detail">Cold starts, broken builds, and late-night bugs forged every lesson.</p>
+      </div>
+    </section>
+
+    <!-- Screen 3: Dual Signal -->
+    <section class="shot" style="--len:190" data-status="rebuilding on test 3">
+      <span class="mark" id="test-3" style="--at:.32"></span>
+      <div class="cue plate left" data-from="0.18" data-to="0.76">
+        <span class="act-num">03</span>
+        <span class="badge-tag blue">THWIP!</span>
+        <h2>Two Signals. Cloud &amp; Gen AI.</h2>
+        <p class="detail">AWS Certified Cloud Practitioner · Python, Node.js, PostgreSQL, Docker, Kubernetes.</p>
+      </div>
+    </section>
+
+    <!-- Screen 4: Night Shift Ascent -->
+    <section class="shot" style="--len:420" data-status="running on test 4">
+      <span class="mark" id="test-4" style="--at:.16"></span>
+      <div class="cue plate right" data-from="0.12" data-to="0.36"><span class="act-num">04</span><h2>Leveling up one night shift at a time.</h2></div>
+      <div class="cue plate right" data-from="0.4" data-to="0.62"><h2 class="as-line">279 LeetCode battles won · Rating 1501.</h2></div>
+      <div class="cue plate right" data-from="0.68" data-to="0.93"><h2 class="as-line">40 public repositories patrolling GitHub.</h2></div>
+      <p class="rating" data-from="0.15" data-to="0.93"><span id="rating">420</span><span class="contest" id="contest">SSC · Satara (97%)</span></p>
+    </section>
+
+    <!-- Screen 5: DSA Studio & Blackout -->
+    <section class="shot" style="--len:330" data-status="power cut on test 5" data-bad>
+      <span class="mark" id="test-5" style="--at:.24"></span>
+      <div class="cue plate left" data-from="0.18" data-to="0.485">
+        <span class="act-num">05</span>
+        <span class="badge-tag blue">THREE RIGS ONLINE</span>
+        <h2>DSA Studio</h2>
+        <p class="detail">9-node Swarm · 7-node Coach · 4-node Brief · <a href="https://dsa-agent-dz3o.vercel.app/" target="_blank" rel="noreferrer">Live mission ↗</a> · <a href="https://github.com/kshitijx07/dsa-agent" target="_blank" rel="noreferrer">Blueprints ↗</a></p>
+      </div>
+      <div class="cue dark" data-from="0.5" data-to="0.74"><span class="badge-tag red">GRID DOWN!</span><h2 class="as-line">Contained.</h2></div>
+      <p class="clock" data-from="0.52" data-to="0.74"><span aria-hidden="true">−</span><span id="clock">20:00</span></p>
+      <div class="cue plate right" data-from="0.755" data-to="0.93"><h2>16 Zod MCP tools back online.</h2></div>
+    </section>
+
+    <!-- Screen 6: HostelHub -->
+    <section class="shot" style="--len:210" data-status="passed test 6">
+      <span class="mark" id="test-6" style="--at:.28"></span>
+      <div class="cue plate left" data-from="0.2" data-to="0.84">
+        <span class="act-num">06</span>
+        <span class="badge-tag amber">DEPLOY 2→5</span>
+        <h2>HostelHub on AWS EKS</h2>
+        <p class="detail">HPA reinforces 2 to 5 pods at 70% CPU · S3 + CloudFront OAC · <a href="https://aws-hostel-hub.vercel.app" target="_blank" rel="noreferrer">Live mission ↗</a> · <a href="https://github.com/kshitijx07/aws-hostel-hub" target="_blank" rel="noreferrer">Blueprints ↗</a></p>
+      </div>
+    </section>
+
+    <!-- Screen 7: Colgate GBS -->
+    <section class="shot" style="--len:230" data-status="passed test 7">
+      <span class="mark" id="test-7" style="--at:.26"></span>
+      <div class="cue plate right" data-from="0.18" data-to="0.9">
+        <span class="act-num">07</span>
+        <span class="badge-tag red">−60% LATENCY</span>
+        <h2>Colgate GBS, Mumbai</h2>
+        <p class="detail">Cut first-strike Gemini latency from 17.3s to 6.9s. Google ADK, 768-d pgvector, RAGAS &amp; Langfuse.</p>
+      </div>
+    </section>
+
+    <!-- Screen 8: Horizon Finale -->
+    <section class="shot" style="--len:380" data-status="kshitij" data-good>
+      <span class="mark" id="test-8" style="--at:.56"></span>
+      <div class="cue final" data-from="0.54" data-to="1.2">
+        <span class="badge-tag amber">ISSUE #01 · END</span>
+        <h2><span class="sr">KSHITIJ. </span>Friendly Neighborhood AI Engineer. Ready To Ship.</h2>
+      </div>
+    </section>
+
+    <!-- End Credits: Retro Silver-Age Comic Print Layout -->
+    <section class="credits" id="credits" tabindex="-1" aria-labelledby="credits-title">
+      <div class="issue-stamp" aria-hidden="true"><span>ISSUE NO. 01</span><span>2026</span><span>1,794 SIGNALS</span></div>
+      <h2 id="credits-title">credits</h2>
+      <dl class="roll">
+        <div><dt>created by</dt><dd>Kshitij Kumbhar<span>pune, india. building with great code and great scale.</span></dd></div>
+        <div><dt>forged from</dt><dd>1,794 engineering signals<span>every slab carries a real project tag, repo, or leetcode milestone. point at or tap a slab to decode it.</span></dd></div>
+        <div><dt>field mission</dt><dd>Cloud &amp; Generative AI Intern, Colgate GBS<span>mumbai (hybrid), since july 2026. first-strike gemini latency 17.3s to 6.9s (~60%).</span></dd></div>
+        <div><dt>academy</dt><dd>B.Tech Computer Engineering, MIT Academy of Engineering, Pune<span>expected 2027. cgpa 8.48/10.</span></dd></div>
+        <div><dt>origin arc</dt><dd>HSC 84.17%, YCIS Satara (2023) · SSC 97%, MSV Satara (2021)</dd></div>
+        <div><dt>field stats</dt><dd><a href="https://leetcode.com/u/kshitij72/" target="_blank" rel="noreferrer">LeetCode 279 battles won, rating 1501</a><br><a href="https://github.com/kshitijx07" target="_blank" rel="noreferrer">GitHub 40 public repositories</a><br><a href="https://codeforces.com/profile/kshitij___x07" target="_blank" rel="noreferrer">Codeforces kshitij___x07</a></dd></div>
+      </dl>
+
+      <figure class="ledger">
+        <canvas id="ledger" role="img" aria-label="All 1,794 engineering signals in order. Solid blue is shipped, hollow crimson is forged."></canvas>
+        <figcaption>all 1,794 signals, in order. solid blue is shipped, hollow crimson is forged.</figcaption>
+      </figure>
+
+      <h3>field log</h3>
+      <div class="works">
+        <details name="works">
+          <summary><span class="name">DSA Studio</span><span class="what">multi-agent rag command deck</span></summary>
+          <div class="case">
+            <p>Three coordinated LangGraph workflows: a 9-node Swarm, a 7-node Coach, and a 4-node Brief — armed with server-sent events (SSE) streaming, guardrails, and Gemini API key rotation.</p>
+            <p>Runs relational, vector, and full-text search on PostgreSQL 16 + pgvector (34 tables, 13 migrations, 768-d split HNSW, tsvector GIN, RRF, RLS across 6 tables), 16 Zod-validated MCP tools across 3 transports, and a locked-down Docker sandbox (--network=none).</p>
+            <p class="stack">LangGraph, PostgreSQL 16, pgvector, Zod, MCP, Docker, Redis</p>
+            <p class="go"><a href="https://dsa-agent-dz3o.vercel.app/" target="_blank" rel="noreferrer">live mission</a> <a href="https://github.com/kshitijx07/dsa-agent" target="_blank" rel="noreferrer">blueprints</a></p>
+          </div>
+        </details>
+        <details name="works">
+          <summary><span class="name">HostelHub</span><span class="what">resilient cloud tower on aws eks</span></summary>
+          <div class="case">
+            <p>Separate student and admin quarters powered by a React single-page app on Amazon S3 and a Node.js REST API defending AWS EKS behind one CloudFront distribution with S3 OAC and ALB Ingress.</p>
+            <p>Multi-stage Docker armour, Kubernetes HPA automatically calling reinforcements from 2 to 5 replicas at 70% CPU, zero-downtime rolling updates, and 2 Jenkins CI/CD pipelines.</p>
+            <p class="stack">React, Node.js, AWS EKS, S3, CloudFront OAC, ALB, Docker, Jenkins</p>
+            <p class="go"><a href="https://aws-hostel-hub.vercel.app" target="_blank" rel="noreferrer">live mission</a> <a href="https://github.com/kshitijx07/aws-hostel-hub" target="_blank" rel="noreferrer">blueprints</a></p>
+          </div>
+        </details>
+        <details name="works">
+          <summary><span class="name">Colgate GBS</span><span class="what">enterprise genai field mission</span></summary>
+          <div class="case">
+            <p>Deployed an enterprise Yes/No catalog agent with Google ADK, session state, callbacks, and a Google Drive MCP tool guarded by fail-closed error handling.</p>
+            <p>Slashed first-strike Gemini latency from 17.3s to 6.9s (~60%) via FastAPI and Google ADK startup warm-up; backed by 768-d pgvector hybrid retrieval, RAGAS evaluation, Langfuse tracing, and OpenTelemetry.</p>
+            <p class="stack">Google ADK, FastAPI, pgvector, RRF, RAGAS, Langfuse, OpenTelemetry</p>
+          </div>
+        </details>
+      </div>
+
+      <dl class="roll">
+        <div><dt>soundtrack</dt><dd>custom theme + live web sfx<span>bass-reactive score with synthesized clicks &amp; thwip effects. click anywhere on the canvas to shoot a web.</span><button type="button" class="text" id="listen">play it</button></dd></div>
+        <div><dt>clearance</dt><dd>AWS Certified Cloud Practitioner<span>amazon web services training and certification.</span></dd></div>
+      </dl>
+
+      <form class="submit" id="submit" novalidate>
+        <label for="message">send a signal.</label>
+        <textarea id="message" name="message" rows="4" placeholder="dispatch a message to pune" aria-describedby="verdict"></textarea>
+        <div class="row">
+          <button type="submit">launch</button>
+          <p id="verdict" role="status">opens your mail app.<span class="keys"> ctrl + enter fires it too.</span></p>
+        </div>
+      </form>
+
+      <section class="links" aria-labelledby="links-title">
+        <h3 id="links-title">hq channels</h3>
+        <a class="resume" href="/resume.html"><span>dossier / resume</span><span aria-hidden="true">↗</span></a>
+        <ul>
+          <li><a href="https://github.com/kshitijx07" rel="me" target="_blank"><span class="name">github</span><span class="what">kshitijx07</span></a></li>
+          <li><a href="https://www.linkedin.com/in/kshitij-kumbhar-369777x" rel="me" target="_blank"><span class="name">linkedin</span><span class="what">kshitij-kumbhar</span></a></li>
+          <li><a href="https://leetcode.com/u/kshitij72/" rel="me" target="_blank"><span class="name">leetcode</span><span class="what">kshitij72</span></a></li>
+          <li><a href="https://codeforces.com/profile/kshitij___x07" rel="me" target="_blank"><span class="name">codeforces</span><span class="what">kshitij___x07</span></a></li>
+          <li><a href="https://dsa-agent-dz3o.vercel.app/" target="_blank"><span class="name">dsa studio</span><span class="what">live mission</span></a></li>
+          <li><a href="https://aws-hostel-hub.vercel.app" target="_blank"><span class="name">hostelhub</span><span class="what">live mission</span></a></li>
+          <li><a href="mailto:kshitijkumbhar007@gmail.com"><span class="name">email</span><span class="what">kshitijkumbhar007@gmail.com</span></a></li>
+        </ul>
+      </section>
+
+      <footer><a href="#title">read issue #01 again</a></footer>
+    </section>
+  </main>
+
+  <!-- Quiet bottom-right portal pill: hidden in normal mode, revealed ONLY when secret Forest-Green protocol activates -->
+  <a class="citadel-portal" href="/doom.html" aria-label="Enter The Citadel">
+    <img src="/citadel-mark.svg" alt="" width="22" height="22">
+    <span>enter the citadel →</span>
+  </a>
+
+  <output class="tag" id="tag" hidden></output>
+  <noscript><p class="noscript">The film needs JavaScript. The story is all here in text.</p></noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

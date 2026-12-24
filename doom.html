@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>THE CITADEL — Obsidian Protocol · Kshitij Kumbhar</title>
+  <meta name="description" content="Dark sovereign 3D citadel built on a GPU-instanced WebGL2 core: obsidian black, forest green, emerald steel, and brushed metallic silver.">
+  <meta name="theme-color" content="#101411">
+  <link rel="icon" href="/citadel-mark.svg" type="image/svg+xml">
+</head>
+<body class="citadel-body">
+  <a class="skip" href="#terminal">skip to sovereign console</a>
+
+  <!-- Full-viewport GPU-instanced WebGL2 multi-pass stage -->
+  <div class="c-stage" aria-hidden="true"><canvas id="citadel-canvas"></canvas></div>
+
+  <!-- Minimal dark sovereign top chrome -->
+  <header class="c-header">
+    <a class="c-brand" href="#core" aria-label="Citadel top">
+      <img src="/citadel-mark.svg" alt="" width="38" height="38">
+      <span>THE CITADEL</span>
+    </a>
+    <div class="c-actions">
+      <span class="sector-chip" id="sector-chip" aria-live="polite">00 · OBSIDIAN</span>
+      <button type="button" class="c-pill" id="c-audio" aria-pressed="false" aria-label="Toggle citadel score">audio off</button>
+      <a class="c-pill solid" href="/">← Issue #01</a>
+    </div>
+  </header>
+
+  <!-- Live Sentinel Intercept Toast (shows when clicking any hovering 3D patrol drone) -->
+  <output class="bot-toast" id="bot-toast" hidden>
+    <strong id="bot-id">SENTINEL-01</strong>
+    <span id="bot-line">perimeter locked.</span>
+  </output>
+
+  <!-- Responsive Chapter Rail (Right edge on desktop, bottom strip on tablet/phone) -->
+  <nav class="c-nav" aria-label="Citadel sectors">
+    <ol>
+      <li><a href="#core"><span>00</span><em>Throne</em></a></li>
+      <li><a href="#gate"><span>01</span><em>Gate</em></a></li>
+      <li><a href="#lattice"><span>02</span><em>Lattice</em></a></li>
+      <li><a href="#spire"><span>03</span><em>Spire</em></a></li>
+      <li><a href="#grid"><span>04</span><em>Grid</em></a></li>
+      <li><a href="#terminal"><span>05</span><em>Council</em></a></li>
+    </ol>
+  </nav>
+
+  <!-- Normal Scrolling Acts Driving the GPU-Instanced 3D Morph Engine -->
+  <main id="realm">
+    <!-- 00 · Obsidian Core -->
+    <section class="c-act" id="core" style="--len:160">
+      <div class="c-echo" data-from="-1" data-to="0.88" aria-hidden="true">THRONE</div>
+      <div class="c-cue left" data-from="-1" data-to="0.72" data-on>
+        <p class="c-kicker">00 · CITADEL · OBSIDIAN CORE</p>
+        <h1>Order is not requested.<br><span>It is engineered.</span></h1>
+        <p class="c-sub">1,400 chamfered iron slabs forged on the GPU — PCF shadows, wet-obsidian reflections, and multi-pass bloom. Descend into the sovereign archive of Kshitij Kumbhar.</p>
+        <div class="c-hint" aria-hidden="true"><span>descend to morph</span><i></i></div>
+      </div>
+    </section>
+
+    <!-- 01 · Monolith Gate -->
+    <section class="c-act" id="gate" style="--len:180">
+      <div class="c-echo" data-from="0.06" data-to="0.92" aria-hidden="true">IRON</div>
+      <div class="c-cue right" data-from="0.14" data-to="0.84">
+        <p class="c-kicker">01 · SECTOR I · MONOLITH GATE</p>
+        <h2>Mercy invites drift.<br><span>Discipline holds the wall.</span></h2>
+        <p class="c-sub">Forest-green armour, obsidian shadow, and ten brushed-silver sentinels patrolling the basin. Strike any hovering unit mid-flight to intercept its sealed edict.</p>
+      </div>
+    </section>
+
+    <!-- 02 · Agent Lattice -->
+    <section class="c-act" id="lattice" style="--len:185">
+      <div class="c-echo" data-from="0.06" data-to="0.92" aria-hidden="true">SWARM</div>
+      <div class="c-cue left" data-from="0.14" data-to="0.84">
+        <p class="c-kicker">02 · SECTOR II · AGENT LATTICE</p>
+        <h2>Three machines.<br><span>Zero wasted motion.</span></h2>
+        <p class="c-sub">DSA Studio binds a 9-node Swarm, 7-node Coach, and 4-node Brief over SSE streaming, PostgreSQL 16 + pgvector retrieval, and 16 Zod-validated MCP tools.</p>
+      </div>
+    </section>
+
+    <!-- 03 · Iron Spire -->
+    <section class="c-act" id="spire" style="--len:185">
+      <div class="c-echo" data-from="0.06" data-to="0.92" aria-hidden="true">FORGE</div>
+      <div class="c-cue right" data-from="0.14" data-to="0.84">
+        <p class="c-kicker">03 · SECTOR III · IRON SPIRE</p>
+        <h2>Seventeen seconds<br><span>was beneath this hall.</span></h2>
+        <p class="c-sub">At Colgate GBS, startup warm-up crushed cold-start Gemini latency from <strong>17.3s to 6.9s (~60%)</strong> — policed by 768-d pgvector, RAGAS audits, Langfuse, and OpenTelemetry.</p>
+      </div>
+    </section>
+
+    <!-- 04 · Autoscale Grid -->
+    <section class="c-act" id="grid" style="--len:185">
+      <div class="c-echo" data-from="0.06" data-to="0.92" aria-hidden="true">REIGN</div>
+      <div class="c-cue left" data-from="0.14" data-to="0.84">
+        <p class="c-kicker">04 · SECTOR IV · AUTOSCALE GRID</p>
+        <h2>Surge meets steel.<br><span>The line never yields.</span></h2>
+        <p class="c-sub">HostelHub fortifies AWS EKS behind one CloudFront + S3 OAC perimeter. Past 70% CPU, Kubernetes HPA commands 2 wings to become 5 without a single dropped frame.</p>
+      </div>
+    </section>
+
+    <!-- 05 · Sovereign Command Console -->
+    <section class="c-act terminal-act" id="terminal" style="--len:100">
+      <div class="c-echo" data-from="0.04" data-to="0.95" aria-hidden="true">OBSIDIAN</div>
+      <div class="term-shell">
+        <div class="term-head">
+          <img src="/citadel-mark.svg" alt="" width="38" height="38">
+          <div>
+            <strong>SOVEREIGN COMMAND CONSOLE</strong>
+            <span>CITADEL-00 · OBSIDIAN PROTOCOL</span>
+          </div>
+          <span class="term-status"><i></i>LOCKED</span>
+        </div>
+        <img class="term-crest" src="/citadel-mark.svg" alt="" width="156" height="154" aria-hidden="true">
+
+        <div class="term-log" id="term-log" role="log" aria-live="polite">
+          <p class="bot"><b>CITADEL-00 &gt;</b> You stand inside the obsidian hall. State your inquiry — I do not indulge hesitation.</p>
+        </div>
+
+        <div class="term-chips" aria-label="Quick commands">
+          <button type="button" data-cmd="edict">edict</button>
+          <button type="button" data-cmd="incursion">incursion</button>
+          <button type="button" data-cmd="bots">bots</button>
+          <button type="button" data-cmd="latency">latency</button>
+          <button type="button" data-cmd="arsenal">arsenal</button>
+          <button type="button" data-cmd="origin">origin</button>
+          <button type="button" data-cmd="status">status</button>
+        </div>
+
+        <form class="term-form" id="term-form" autocomplete="off">
+          <label for="term-input" class="sr">Enter sovereign command</label>
+          <span aria-hidden="true">&gt;</span>
+          <input id="term-input" type="text" placeholder="type: edict, incursion, bots, latency, arsenal, origin, status, return">
+          <button type="submit">execute</button>
+        </form>
+
+        <div class="term-foot">
+          <a href="/">← Return to KSHITIJ Issue #01</a>
+          <a href="/resume.html">Open Public Dossier ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/doom.ts"></script>
+</body>
+</html>

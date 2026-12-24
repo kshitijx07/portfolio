@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="42 10 156 154" fill="none">
+  <defs>
+    <!-- Strict dark sovereign palette: Emerald #315C43 · Forest #142C24 · Metallic Silver #A7B2B0 · Obsidian #101411 -->
+    <linearGradient id="hoodOuter" x1="48" y1="14" x2="192" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3c6e51"/>
+      <stop offset="0.34" stop-color="#315c43"/>
+      <stop offset="0.72" stop-color="#142c24"/>
+      <stop offset="1" stop-color="#0b1712"/>
+    </linearGradient>
+    <linearGradient id="hoodFoldL" x1="48" y1="40" x2="108" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#407556"/>
+      <stop offset="0.55" stop-color="#1d3c30"/>
+      <stop offset="1" stop-color="#0c1914"/>
+    </linearGradient>
+    <linearGradient id="hoodFoldR" x1="192" y1="40" x2="132" y2="162" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1f4134"/>
+      <stop offset="0.55" stop-color="#12261f"/>
+      <stop offset="1" stop-color="#09120e"/>
+    </linearGradient>
+    <linearGradient id="steelL" x1="72" y1="54" x2="128" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#dfe6e4"/>
+      <stop offset="0.32" stop-color="#b4bebc"/>
+      <stop offset="0.72" stop-color="#7c8784"/>
+      <stop offset="1" stop-color="#535e5a"/>
+    </linearGradient>
+    <linearGradient id="steelR" x1="120" y1="54" x2="174" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a7b2b0"/>
+      <stop offset="0.4" stop-color="#717c79"/>
+      <stop offset="0.78" stop-color="#47514d"/>
+      <stop offset="1" stop-color="#2c3431"/>
+    </linearGradient>
+    <linearGradient id="steelDome" x1="88" y1="48" x2="152" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e3eae8"/>
+      <stop offset="0.36" stop-color="#a7b2b0"/>
+      <stop offset="0.7" stop-color="#5f6b67"/>
+      <stop offset="1" stop-color="#2a332f"/>
+    </linearGradient>
+    <linearGradient id="eyeGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#315c43"/>
+      <stop offset="0.5" stop-color="#8ec7a5"/>
+      <stop offset="1" stop-color="#315c43"/>
+    </linearGradient>
+    <radialGradient id="faceShadow" cx="50%" cy="46%" r="54%">
+      <stop offset="0" stop-color="#14201a"/>
+      <stop offset="0.65" stop-color="#0c110e"/>
+      <stop offset="1" stop-color="#060807"/>
+    </radialGradient>
+    <pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4 L4 0 L8 4 L4 8 Z" stroke="#a7b2b0" stroke-width="0.45" stroke-opacity="0.14" fill="none"/>
+    </pattern>
+    <clipPath id="faceClip">
+      <path d="M120 12 C79 14 54 48 45 124 L43 138 C52 152 84 162 120 162 C156 162 188 152 197 138 L195 124 C186 48 161 14 120 12Z"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#faceClip)">
+    <!-- Outer hood shell with subtle diamond weave -->
+    <path d="M120 12 C78 14 54 48 44 126 L40 164 H200 L196 126 C186 48 162 14 120 12Z" fill="url(#hoodOuter)" stroke="#0c1510" stroke-width="1.8"/>
+    <path d="M120 12 C78 14 54 48 44 126 L40 164 H200 L196 126 C186 48 162 14 120 12Z" fill="url(#weave)"/>
+
+    <!-- Deep obsidian inner hood cavity behind iron faceplate -->
+    <path d="M120 34 C88 36 68 62 64 114 C62 138 68 154 84 164 H156 C172 154 178 138 176 114 C172 62 152 36 120 34Z" fill="url(#faceShadow)" stroke="#1d3a2e" stroke-width="1.4"/>
+
+    <!-- Sculpted inner hood rim bevel folds -->
+    <path d="M120 26 C84 28 60 60 54 116 L44 164 H78 C69 144 66 116 69 90 C74 56 94 36 120 34 Z" fill="url(#hoodFoldL)" stroke="#09110d" stroke-width="1.2"/>
+    <path d="M120 26 C156 28 180 60 186 116 L196 164 H162 C171 144 174 116 171 90 C166 56 146 36 120 34 Z" fill="url(#hoodFoldR)" stroke="#09110d" stroke-width="1.2"/>
+    <!-- Subtle silver crown highlight -->
+    <path d="M74 44 C88 22 104 14 122 14 C138 14 152 22 164 38" stroke="#a7b2b0" stroke-width="1.2" stroke-opacity="0.4"/>
+
+    <!-- Sculpted Iron Faceplate -->
+    <path d="M120 48 C96 48 80 64 78 90 C76 114 84 136 96 148 C104 154 112 156 120 156 C128 156 136 154 144 148 C156 136 164 114 162 90 C160 64 144 48 120 48Z" fill="url(#steelR)" stroke="#080c0a" stroke-width="2.2"/>
+    <path d="M120 48 C96 48 80 64 78 90 C76 114 84 136 96 148 C104 154 112 156 120 156 Z" fill="url(#steelL)"/>
+
+    <!-- Domed brushed-steel forehead cap & center crest -->
+    <path d="M120 50 C100 50 86 62 84 82 L106 84 L120 90 L134 84 L156 82 C154 62 140 50 120 50Z" fill="url(#steelDome)" stroke="#1a221f" stroke-width="1.1"/>
+    <path d="M120 50 L114 78 L120 90 L126 78 Z" fill="#636f6b" stroke="#18201d" stroke-width="1"/>
+    <path d="M81 84 L106 80 L116 90 L108 94 L84 91 Z" fill="#8b9693" stroke="#101512" stroke-width="1.2"/>
+    <path d="M159 84 L134 80 L124 90 L132 94 L156 91 Z" fill="#525c59" stroke="#101512" stroke-width="1.2"/>
+
+    <!-- Forehead rivets -->
+    <g fill="#26302c" stroke="#dfe6e4" stroke-width="0.6">
+      <circle cx="98" cy="64" r="1.45"/><circle cx="105" cy="60" r="1.45"/><circle cx="112" cy="58" r="1.45"/>
+      <circle cx="142" cy="64" r="1.45"/><circle cx="135" cy="60" r="1.45"/><circle cx="128" cy="58" r="1.45"/>
+    </g>
+
+    <!-- Recessed ocular sockets + restrained emerald-silver gaze -->
+    <path d="M84 91 L110 92 L111 104 L88 103 Z" fill="#070a08" stroke="#161c19" stroke-width="1.5"/>
+    <path d="M156 91 L130 92 L129 104 L152 103 Z" fill="#070a08" stroke="#161c19" stroke-width="1.5"/>
+    <ellipse cx="98" cy="97.5" rx="5.5" ry="2.6" fill="#233029"/>
+    <ellipse cx="142" cy="97.5" rx="5.5" ry="2.6" fill="#233029"/>
+    <path d="M90 97.5 H106 M134 97.5 H150" stroke="url(#eyeGlow)" stroke-width="1.9" stroke-linecap="round"/>
+    <circle cx="98" cy="97.5" r="1.4" fill="#dce3e1" opacity="0.85"/>
+    <circle cx="142" cy="97.5" r="1.4" fill="#dce3e1" opacity="0.72"/>
+    <path d="M87 103.5 L111 104.5" stroke="#cdd6d3" stroke-width="1" opacity="0.8"/>
+    <path d="M153 103.5 L129 104.5" stroke="#9aa5a2" stroke-width="1" opacity="0.65"/>
+
+    <!-- Cheekbones & rim rivets -->
+    <path d="M79 103 L109 106 L104 124 L86 122 Z" fill="url(#steelL)" stroke="#1a221f" stroke-width="1"/>
+    <path d="M161 103 L131 106 L136 124 L154 122 Z" fill="url(#steelR)" stroke="#1a221f" stroke-width="1"/>
+    <g fill="#26302c" stroke="#dce3e1" stroke-width="0.55">
+      <circle cx="85" cy="108" r="1.25"/><circle cx="92" cy="109" r="1.25"/><circle cx="99" cy="110" r="1.25"/>
+      <circle cx="155" cy="108" r="1.25"/><circle cx="148" cy="109" r="1.25"/><circle cx="141" cy="110" r="1.25"/>
+    </g>
+
+    <!-- Sculpted nose bridge & flared tip -->
+    <path d="M114 89 L120 89 L120 123 L109 119 Z" fill="#cdd6d3" stroke="#18201d" stroke-width="1"/>
+    <path d="M120 89 L126 89 L131 119 L120 123 Z" fill="#5e6965" stroke="#18201d" stroke-width="1"/>
+    <path d="M109 119 L120 124 L131 119 L126 126 H114 Z" fill="#3a4340"/>
+
+    <!-- Jawline, narrow mouth slit & chiseled chin guard -->
+    <path d="M84 120 L103 125 L100 144 L91 141 Z" fill="#636e6a" stroke="#101512" stroke-width="1.2"/>
+    <path d="M156 120 L137 125 L140 144 L149 141 Z" fill="#3b4441" stroke="#101512" stroke-width="1.2"/>
+    <path d="M98 131 H142 L139 138 H101 Z" fill="#090c0a" stroke="#1d2522" stroke-width="1.3"/>
+    <line x1="101" y1="134.5" x2="139" y2="134.5" stroke="#6d7874" stroke-width="0.95"/>
+    <path d="M103 139 H137 L131 153 H109 Z" fill="url(#steelL)" stroke="#131916" stroke-width="1.2"/>
+    <path d="M120 139 H137 L131 153 H120 Z" fill="#4f5956" opacity="0.72"/>
+    <g fill="#222c28" stroke="#c8d1ce" stroke-width="0.5">
+      <circle cx="94" cy="129" r="1.15"/><circle cx="96" cy="136" r="1.15"/>
+      <circle cx="146" cy="129" r="1.15"/><circle cx="144" cy="136" r="1.15"/>
+    </g>
+
+    <!-- Crisp left specular edge highlight -->
+    <path d="M120 51 C99 51 85 64 83 84 M115 90 L111 118 M104 140 L109 152" stroke="#eef3f1" stroke-width="0.9" stroke-opacity="0.72"/>
+  </g>
+
+  <!-- Crisp metallic-silver outer hood contour -->
+  <path d="M120 12 C79 14 54 48 45 124 L43 138 C52 152 84 162 120 162 C156 162 188 152 197 138 L195 124 C186 48 161 14 120 12Z" stroke="#a7b2b0" stroke-width="1.8" stroke-opacity="0.52"/>
+</svg>
