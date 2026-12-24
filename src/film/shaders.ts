@@ -59,7 +59,7 @@ precision highp float;
 precision highp sampler2D;
 uniform sampler2D uLayout;
 uniform int uA, uB;
-uniform float uT, uStagger, uFall, uSpin, uFlip, uPart, uFloat, uTimeV, uIncursion, uIncursionOn, uIncursionT;
+uniform float uT, uStagger, uFall, uSpin, uFlip, uPart, uFloat, uTimeV, uIncursion, uIncursionOn, uIncursionT, uTreeOn, uTreeT;
 uniform vec3 uCenter, uAim;
 in vec3 position; in vec3 axis;
 
@@ -135,6 +135,27 @@ Slab slab(){
       s.q = normalize(mix(s.q, qmul(spinQ, s.q), uIncursionOn));
     }
   }
+
+  // Organic sway & slow orbital timeline ring spin on Act 07 1,794-block World Tree
+  if (uTreeOn > .001) {
+    if (i >= 540 && i < 1500) {
+      float bIdx = floor(float(i - 540) / 120.);
+      float local = float(i - 540) - bIdx * 120.;
+      float isLeaf = step(52., local);
+      float sway = (0.08 + isLeaf * 0.16) * uTreeOn;
+      s.p.x += sin(uTreeT * 1.1 + bIdx * 1.7 + r * 4.) * sway;
+      s.p.y += cos(uTreeT * 0.9 + bIdx * 2.1 + r * 3.) * sway * 0.6;
+    } else if (i >= 1500) {
+      vec3 tCenter = vec3(0., 7.6, -10.);
+      float orbitSpeed = i < 1670 ? 0.16 : 0.24;
+      float ang = uTreeT * orbitSpeed * (mod(float(i), 2.) > .5 ? 1. : -0.75);
+      vec4 oq = vec4(0., sin(ang * .5), 0., cos(ang * .5));
+      vec3 rel = qrot(oq, s.p - tCenter);
+      if (i >= 1670) rel.y += sin(uTreeT * 0.8 + r * 20.) * 0.45;
+      s.p = mix(s.p, tCenter + rel, uTreeOn);
+      s.q = normalize(mix(s.q, qmul(oq, s.q), uTreeOn));
+    }
+  }
   return s;
 }
 vec3 local(Slab s){
@@ -194,7 +215,7 @@ flat in int vId; flat in float vGlow; in float vClip;
 uniform sampler2D uInfo;
 uniform sampler2D uAtlas;
 uniform vec3 uKey, uKeyDir, uSlab, uNo, uYes, uWaveColor;
-uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap, uIncursionOn;
+uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap, uIncursionOn, uTreeOn, uHoverBranch;
 layout(location = 0) out vec4 o;
 
 float glyph(float c, vec2 uv, vec2 gx, vec2 gy){
@@ -242,6 +263,37 @@ void main(){
   vec3 doomTint = mix(vec3(.04, .14, .08), vec3(.14, .21, .18), step(.58, r));
   if (uIncursionOn > .01) {
     doomTint = mix(doomTint, vId < 680 ? vec3(.06, .18, .12) : vId < 1360 ? vec3(.28, .36, .34) : vec3(.22, .92, .52), uIncursionOn * .75);
+  }
+  // Act 07 1,794-block Timeline World Tree coloring (distinct Spider-palette bark, 8 branches & leaves!)
+  float branchMatch = 0.;
+  if (uTreeOn > .01) {
+    vec3 treeCol = vec3(.24, .11, .11); // rich obsidian-crimson bark trunk
+    vec3 dTreeCol = vec3(.05, .15, .10);
+    if (vId < 320) {
+      treeCol = mix(vec3(.18, .08, .10), vec3(.58, .16, .14), step(.66, r));
+      dTreeCol = mix(vec3(.04, .14, .09), vec3(.18, .42, .28), step(.66, r));
+    } else if (vId < 540) {
+      treeCol = mix(vec3(.28, .12, .08), vec3(.78, .28, .14), step(.6, r)); // warm amber-brick roots
+      dTreeCol = mix(vec3(.04, .16, .10), vec3(.22, .58, .36), step(.6, r));
+    } else if (vId < 1500) {
+      float bIdx = floor(float(vId - 540) / 120.);
+      float local = float(vId - 540) - bIdx * 120.;
+      float isLeaf = step(52., local);
+      // Alternating Queens Crimson / Responsibility Blue / Electric Cyan / Amber across the 8 timeline branches!
+      vec3 bLimb = mod(bIdx, 2.) < .5 ? vec3(.12, .28, .58) : vec3(.56, .12, .14);
+      vec3 bLeaf = bIdx < 2. ? vec3(.92, .28, .24)
+                 : bIdx < 4. ? vec3(.18, .62, .98)
+                 : bIdx < 6. ? vec3(.98, .68, .16)
+                 : vec3(.22, .82, .96);
+      treeCol = mix(bLimb, bLeaf, isLeaf * (.7 + .3 * r));
+      dTreeCol = mix(vec3(.08, .28, .18), mix(vec3(.24, .78, .48), vec3(.65, .74, .72), step(.5, r)), isLeaf * .82);
+      if (uHoverBranch > -.5 && abs(bIdx - uHoverBranch) < .5) branchMatch = 1.;
+    } else {
+      treeCol = mix(vec3(.18, .46, .88), vec3(.96, .58, .18), step(.52, r));
+      dTreeCol = mix(vec3(.24, .68, .44), vec3(.68, .76, .72), step(.5, r));
+    }
+    suitTint = mix(suitTint, treeCol, uTreeOn * .88);
+    doomTint = mix(doomTint, dTreeCol, uTreeOn * .88);
   }
   vec3 base = mix(suitTint, doomTint, uDoom) * (.65 + .45 * r) * (.8 + .4 * grain);
   float rough = mix(.32, .56, grain);
@@ -300,7 +352,12 @@ void main(){
   // Apply crisp Venom-Trace comic ink outline around chamfered bevels
   c = mix(c, vec3(.02, .018, .028), inkLine * .82);
 
-  if (abs(float(vId) - uHover) < .5) c = mix(c, vec3(1.8, 1.5, .4), .75);
+  // Whole-branch luminous amber/emerald highlight while hovering any block on a timeline branch!
+  if (branchMatch > .5) {
+    vec3 hl = mix(vec3(1.55, 1.05, .28), vec3(.42, 1.48, .92), uDoom);
+    c = mix(c, hl, .48);
+  }
+  if (abs(float(vId) - uHover) < .5) c = mix(c, vec3(1.9, 1.55, .45), .82);
   c = applyFog(c, vPos);
 
   // At the finale, KSHITIJ locks crisp as Webline White / Deep Venom ink!

@@ -10,7 +10,7 @@ import type { Record_ } from './data';
  *   4 STAIRS     — Issue #4: Soaring double-helix training ascent (LeetCode & GitHub climb)
  *   5 HALL       — Issue #5: Three floating LangGraph reactor islands (9 / 7 / 4 nodes)
  *   6 BRIDGE     — Issue #6: Five-wing HostelHub skyscraper cluster + crane (AWS EKS 2→5)
- *   7 CROWD      — Issue #7: High-speed perspective tunnel of racing gates (17.3s → 6.9s)
+ *   7 CROWD      — Issue #7: 1,794-block 3D Timeline World Tree (8 hoverable branches, zero tunnel)
  *   8 INCURSION  — Opening: Two colliding fractured 3D worlds across X / Y / Z axes
  */
 export const S = { CLOUD: 0, HOUSE: 1, RUIN: 2, TOWERS: 3, STAIRS: 4, HALL: 5, BRIDGE: 6, CROWD: 7, INCURSION: 8 } as const;
@@ -412,35 +412,142 @@ export class Layouts {
     parts.slice(0, this.n).forEach((x, j) => this.set(S.BRIDGE, order[j], x.p, x.q, x.h, clamp01(x.d), x.glow));
   }
 
-  /** State 7 — Issue #7: Colgate GBS — High-Speed Perspective Tunnel of Racing Gates (17.3s → 6.9s). */
+  /**
+   * State 7 — Issue #7: Monumental 1,794-block 3D Timeline World Tree (NO tunnel rings!):
+   *   0 .. 319     Twisted braided trunk (hourglass waist, bark + core vein glow)
+   *   320 .. 539   Grounded sweeping root tendrils along y = 0 mirror basin
+   *   540 .. 1499  8 distinct hoverable hero timeline branches (120 blocks each: 52 limb + 68 foliage blocks)
+   *   1500 .. end  Orbital tilted debris ring & drifting miniature crown sparks
+   *   Note: unshuffled deterministic IDs so shader & hover pick() map exact branch indices cleanly.
+   */
   private speedTunnel() {
-    const r = rng(707), q = new Quaternion(), e = new Euler();
-    const parts: { p: number[]; q: Quaternion; h: number[]; glow: number; d: number }[] = [];
+    const r = rng(707);
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const dir = new Vector3();
+    const cx = 0, cz = -10;
 
-    const gates = 26;
-    for (let g = 0; g < gates; g++) {
-      const z = 18 - g * 3.1;
-      const rad = 5.4 + (g % 3) * 0.45;
-      for (let k = 0; k < 44; k++) {
-        const a = (k / 44) * Math.PI * 2;
-        const x = Math.cos(a) * rad;
-        const y = 4.6 + Math.sin(a) * rad * 0.68;
-        if (y < 0.3) continue;
-        q.setFromEuler(e.set(0, 0, a));
-        parts.push({ p: [x, y, z], q: q.clone(), h: [0.28, 0.65, 0.32], glow: k % 4 === 0 ? 1 : 0.25, d: g / gates });
+    // 1) 0..319 — Twisted hourglass braided trunk (8 twisting helical bark strands)
+    for (let i = 0; i < 320; i++) {
+      const strand = i % 8;
+      const step = Math.floor(i / 8); // 0..39
+      const u = step / 39;
+      const y = 0.25 + u * 10.6;
+      const waist = Math.pow(Math.abs(u - 0.44) / 0.56, 1.45);
+      const rad = 1.25 + waist * (u < 0.44 ? 1.85 : 1.55);
+      const twist = (strand / 8) * Math.PI * 2 + (u - 0.44) * 2.45;
+      const px = cx + Math.cos(twist) * rad + (r() - 0.5) * 0.16;
+      const pz = cz + Math.sin(twist) * rad * 0.85 + (r() - 0.5) * 0.16;
+      const tangentX = -Math.sin(twist) * 0.55;
+      const tangentZ = Math.cos(twist) * 0.45;
+      dir.set(tangentX, 1.0, tangentZ).normalize();
+      q.setFromUnitVectors(up, dir);
+      const glow = strand % 2 === 0 && step % 3 === 0 ? 0.95 : 0.14;
+      this.set(S.CROWD, i, [px, y, pz], q, [0.46 + r() * 0.16, 0.34 + r() * 0.14, 0.36 + r() * 0.12], u * 0.65, glow);
+    }
+
+    // 2) 320..539 — Grounded sweeping roots fanning across the wet mirror floor
+    for (let k = 0; k < 220; k++) {
+      const i = 320 + k;
+      const rootIdx = k % 8;
+      const step = Math.floor(k / 8); // 0..27
+      const u = step / 27;
+      const a0 = (rootIdx / 8) * Math.PI * 2 + 0.18;
+      const a = a0 + Math.sin(u * 4.5 + rootIdx) * 0.24;
+      const rad = 1.65 + u * 8.4;
+      const y = Math.max(0.18, (1 - u) * (1 - u) * 2.6 + Math.sin(u * Math.PI * 2) * 0.28 + 0.16);
+      const px = cx + Math.cos(a) * rad;
+      const pz = cz + Math.sin(a) * rad * 0.82;
+      dir.set(Math.cos(a) * 0.9, -0.35 * (1 - u), Math.sin(a) * 0.8).normalize();
+      q.setFromUnitVectors(up, dir);
+      const thick = 0.48 - u * 0.26;
+      const glow = step % 4 === 0 ? 0.88 : 0.1;
+      this.set(S.CROWD, i, [px, y, pz], q, [thick, thick * 0.62, thick * 1.35], 0.1 + u * 0.55, glow);
+    }
+
+    // 3) 540..1499 — 8 Hero Timeline Branches (120 chamfered rectangular blocks each)
+    const branchSpecs: [number, number, number, number][] = [
+      // [azimuth rad, reach, forkY, tipY]
+      [2.68, 8.0, 6.4, 10.6],  // 0: 2021 SSC Satara (front-left lower)
+      [3.22, 8.8, 7.6, 13.8],  // 1: 2023 HSC YCIS (far-left high)
+      [0.45, 8.0, 6.6, 10.8],  // 2: 2023-27 MIT AoE (front-right lower)
+      [3.92, 8.2, 8.2, 14.8],  // 3: 2025 AWS CCP (back-left mid)
+      [2.18, 6.4, 9.2, 16.5],  // 4: 2024-26 LeetCode (top-left crown)
+      [0.96, 6.6, 9.2, 16.4],  // 5: 2025 HostelHub EKS (top-right crown)
+      [-0.18, 8.6, 7.8, 14.2], // 6: 2026 DSA Studio (far-right high)
+      [1.57, 5.8, 9.6, 17.2],  // 7: 2026 Colgate GBS (front-center hero!)
+    ];
+
+    const p0 = new Vector3(), p1 = new Vector3(), p2 = new Vector3(), pt = new Vector3(), prev = new Vector3();
+    for (let b = 0; b < 8; b++) {
+      const [az, reach, forkY, tipY] = branchSpecs[b];
+      const baseId = 540 + b * 120;
+      p0.set(cx + Math.cos(az) * 1.45, forkY, cz + Math.sin(az) * 1.25);
+      p1.set(cx + Math.cos(az + 0.14) * reach * 0.56, forkY + (tipY - forkY) * 0.62 + 1.0, cz + Math.sin(az + 0.14) * reach * 0.48);
+      p2.set(cx + Math.cos(az) * reach, tipY, cz + Math.sin(az) * reach * 0.78);
+
+      const limbCount = 52;
+      for (let m = 0; m < limbCount; m++) {
+        const u = m / (limbCount - 1);
+        const inv = 1 - u;
+        pt.set(
+          inv * inv * p0.x + 2 * inv * u * p1.x + u * u * p2.x,
+          inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y,
+          inv * inv * p0.z + 2 * inv * u * p1.z + u * u * p2.z,
+        );
+        if (m === 0) prev.copy(p0).addScaledVector(up, -0.5);
+        dir.copy(pt).sub(prev).normalize();
+        q.setFromUnitVectors(up, dir);
+        prev.copy(pt);
+        const taper = 0.44 * (1 - u * 0.58);
+        const glow = m % 4 === 0 || u > 0.85 ? 0.95 : 0.18;
+        this.set(S.CROWD, baseId + m, [pt.x, pt.y, pt.z], q, [taper, taper * 1.38, taper * 0.9], 0.2 + u * 0.55, glow);
+      }
+
+      // 68 crisp rectangular foliage/canopy blocks clustered around branch elbow & tip
+      for (let m = limbCount; m < 120; m++) {
+        const u = 0.46 + r() * 0.58;
+        const inv = 1 - Math.min(1, u);
+        const um = Math.min(1, u);
+        const bx = inv * inv * p0.x + 2 * inv * um * p1.x + um * um * p2.x;
+        const by = inv * inv * p0.y + 2 * inv * um * p1.y + um * um * p2.y;
+        const bz = inv * inv * p0.z + 2 * inv * um * p1.z + um * um * p2.z;
+        const spread = 0.8 + (um - 0.4) * 3.8;
+        const theta = r() * Math.PI * 2;
+        const phi = Math.acos(2 * r() - 1);
+        const dist = (0.3 + Math.pow(r(), 0.72) * 0.95) * spread;
+        const lx = bx + Math.sin(phi) * Math.cos(theta) * dist;
+        const ly = Math.max(4.4, by + Math.cos(phi) * dist * 0.62 + 0.45);
+        const lz = bz + Math.sin(phi) * Math.sin(theta) * dist * 0.75;
+        q.setFromEuler(new Euler(r() * 3.14, r() * 3.14, r() * 3.14));
+        const sz = 0.22 + r() * 0.28;
+        const glow = r() > 0.68 ? 1.0 : 0.14;
+        this.set(S.CROWD, baseId + m, [lx, ly, lz], q, [sz * 1.45, sz * 0.42, sz * 0.95], 0.35 + r() * 0.55, glow);
       }
     }
-    // Dual speed lanes down the center
-    for (let z = 20; z >= -60; z -= 1.0) {
-      parts.push({ p: [-1.4, 0.35, z], q: new Quaternion(), h: [0.26, 0.14, 0.45], glow: 1, d: clamp01((20 - z) / 80) });
-      parts.push({ p: [1.4, 0.35, z], q: new Quaternion(), h: [0.26, 0.14, 0.45], glow: 1, d: clamp01((20 - z) / 80) });
+
+    // 4) 1500..1793 — Floating tilted orbital timeline ring & drifting spark blocks around the tree
+    const ringTilt = new Quaternion().setFromEuler(new Euler(0.28, 0.0, -0.22));
+    for (let i = 1500; i < this.n; i++) {
+      const k = i - 1500;
+      const inRing = k < 170;
+      if (inRing) {
+        const a = (k / 170) * Math.PI * 2 + (r() - 0.5) * 0.12;
+        const rad = 10.6 + (r() - 0.5) * 2.4;
+        dir.set(Math.cos(a) * rad, (r() - 0.5) * 0.65, Math.sin(a) * rad).applyQuaternion(ringTilt);
+        q.setFromEuler(new Euler(r() * 0.6, -a, r() * 0.6));
+        const sz = 0.2 + r() * 0.26;
+        this.set(S.CROWD, i, [cx + dir.x, 7.6 + dir.y, cz + dir.z], q, [sz * 1.75, sz * 0.34, sz * 0.7], r() * 0.7, r() > 0.55 ? 0.92 : 0.18);
+      } else {
+        // Rising floating canopy ember/data bricks encircling the crown
+        const a = r() * Math.PI * 2;
+        const rad = 7.4 + r() * 9.5;
+        const y = 3.2 + r() * 16.5;
+        q.setFromEuler(new Euler(r() * 3.14, r() * 3.14, r() * 3.14));
+        const sz = 0.16 + r() * 0.24;
+        this.set(S.CROWD, i, [cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad * 0.85], q, [sz * 1.5, sz * 0.45, sz * 0.65], r() * 0.8, r() > 0.45 ? 1.0 : 0.22);
+      }
     }
-    while (parts.length < this.n) {
-      const side = r() < 0.5 ? -1 : 1;
-      parts.push({ p: [side * (7.5 + r() * 16), 0.2 + r() * 8, 18 - r() * 78], q: new Quaternion(), h: [0.3, 0.22, 1.4], glow: r() > 0.55 ? 1 : 0, d: r() });
-    }
-    const order = this.shuffled(r, this.n);
-    parts.slice(0, this.n).forEach((x, j) => this.set(S.CROWD, order[j], x.p, x.q, x.h, x.d, x.glow));
   }
 
   /**

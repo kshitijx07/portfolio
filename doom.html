@@ -14,15 +14,26 @@
   <!-- Full-viewport GPU-instanced WebGL2 multi-pass stage -->
   <div class="c-stage" aria-hidden="true"><canvas id="citadel-canvas"></canvas></div>
 
-  <!-- Minimal dark sovereign top chrome -->
+  <!-- Minimal dark sovereign top chrome (matches main portfolio pill design in Emerald/Obsidian palette) -->
   <header class="c-header">
     <a class="c-brand" href="#core" aria-label="Citadel top">
-      <img src="/citadel-mark.svg" alt="" width="38" height="38">
+      <img src="/citadel-mark.svg" alt="" width="34" height="34">
       <span>THE CITADEL</span>
     </a>
     <div class="c-actions">
       <span class="sector-chip" id="sector-chip" aria-live="polite">00 · OBSIDIAN</span>
-      <button type="button" class="c-pill" id="c-audio" aria-pressed="false" aria-label="Toggle citadel score">audio off</button>
+      <!-- Single sound/pause control pair: bottom-left on desktop, circular top-right on phone/tablet -->
+      <div class="c-utility">
+        <button type="button" id="c-audio" aria-pressed="true" aria-label="Toggle citadel sound">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z"/><path class="wave" d="M13.5 7a4 4 0 0 1 0 6M15.7 4.8a7 7 0 0 1 0 10.4"/><path class="mute" d="m14 8 4 4m0-4-4 4"/></svg>
+          <span>sound on</span>
+        </button>
+        <button type="button" id="c-pause" aria-pressed="false" aria-label="Pause citadel motion">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path class="bars" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/><path class="tri" d="m6 4 10 6-10 6z"/></svg>
+          <span>pause</span>
+        </button>
+      </div>
+      <a class="c-pill cv-pill" href="/resume.html">Resume</a>
       <a class="c-pill solid" href="/">← Issue #01</a>
     </div>
   </header>
@@ -33,15 +44,15 @@
     <span id="bot-line">perimeter locked.</span>
   </output>
 
-  <!-- Responsive Chapter Rail (Right edge on desktop, bottom strip on tablet/phone) -->
+  <!-- Responsive Chapter Rail (Minimal right-edge dots on desktop, bottom thumb strip on tablet/phone) -->
   <nav class="c-nav" aria-label="Citadel sectors">
     <ol>
-      <li><a href="#core"><span>00</span><em>Throne</em></a></li>
-      <li><a href="#gate"><span>01</span><em>Gate</em></a></li>
-      <li><a href="#lattice"><span>02</span><em>Lattice</em></a></li>
-      <li><a href="#spire"><span>03</span><em>Spire</em></a></li>
-      <li><a href="#grid"><span>04</span><em>Grid</em></a></li>
-      <li><a href="#terminal"><span>05</span><em>Council</em></a></li>
+      <li><a href="#core" aria-label="00 Throne"><em>00 Throne</em><i></i><span>00</span></a></li>
+      <li><a href="#gate" aria-label="01 Gate"><em>01 Gate</em><i></i><span>01</span></a></li>
+      <li><a href="#lattice" aria-label="02 Lattice"><em>02 Lattice</em><i></i><span>02</span></a></li>
+      <li><a href="#spire" aria-label="03 Spire"><em>03 Spire</em><i></i><span>03</span></a></li>
+      <li><a href="#grid" aria-label="04 Grid"><em>04 Grid</em><i></i><span>04</span></a></li>
+      <li><a href="#terminal" aria-label="05 Council"><em>05 Council</em><i></i><span>05</span></a></li>
     </ol>
   </nav>
 

@@ -1,5 +1,5 @@
 import './style.css';
-import { loadRecord, describe } from './film/data';
+import { loadRecord, describe, describeTree } from './film/data';
 import type { World } from './film/world';
 import { ledger, reserve } from './ledger';
 
@@ -74,16 +74,82 @@ async function film() {
   const forced = new URLSearchParams(location.search).get('tier');
   world = new World(canvas, rec, face, forced ? +forced : startingTier()); await world.warm();
 
-  /* sound is loaded only when asked for */
-  const sound = $<HTMLButtonElement>('#sound'), soundLabel = $('#sound span'); let score: import('./audio').Score | undefined;
+  /* sound defaults ON; if browser autoplay policy blocks initial audio, unlock seamlessly on first gesture */
+  const sound = $<HTMLButtonElement>('#sound'), soundLabel = $('#sound span');
+  const listen = $<HTMLButtonElement>('#listen');
+  let score: import('./audio').Score | undefined;
+  let wantsSound = true, soundBlocked = false, unlockBound = false;
+  const syncSoundUI = (on: boolean) => {
+    sound.setAttribute('aria-pressed', String(on));
+    soundLabel.textContent = on ? 'sound on' : 'sound off';
+    listen.textContent = on ? 'stop it' : 'play it';
+  };
+  const ensureScore = async () => {
+    if (!score) {
+      const c = new AudioContext({ latencyHint: 'interactive' });
+      c.resume().catch(() => {});
+      score = new (await import('./audio')).Score(c);
+    }
+    return score;
+  };
+  const unbindUnlock = () => {
+    if (!unlockBound) return;
+    unlockBound = false;
+    removeEventListener('pointerdown', onUnlock, true);
+    removeEventListener('keydown', onUnlock, true);
+    removeEventListener('touchend', onUnlock, true);
+  };
+  const onUnlock = (e: Event) => {
+    if (!wantsSound || paused) return;
+    if ((e.target as Element | null)?.closest?.('#sound,#listen,#pause')) return;
+    void (async () => {
+      const sc = await ensureScore();
+      const ok = await sc.start();
+      if (ok) { soundBlocked = false; unbindUnlock(); }
+    })();
+  };
+  const bindUnlock = () => {
+    if (unlockBound) return;
+    unlockBound = true;
+    addEventListener('pointerdown', onUnlock, { capture: true, passive: true });
+    addEventListener('keydown', onUnlock, { capture: true, passive: true });
+    addEventListener('touchend', onUnlock, { capture: true, passive: true });
+  };
   playClick = () => score?.click();
   playWhoosh = () => score?.whoosh();
+  syncSoundUI(true);
+  void (async () => {
+    const sc = await ensureScore();
+    if (!wantsSound || paused) return;
+    const ok = await sc.start();
+    if (ok) {
+      soundBlocked = false;
+    } else {
+      soundBlocked = true;
+      bindUnlock();
+    }
+  })();
   sound.addEventListener('click', async () => {
     sound.disabled = true;
-    if (!score) { soundLabel.textContent = 'tuning'; const c = new AudioContext({ latencyHint: 'interactive' }); c.resume().catch(() => {}); score = new (await import('./audio')).Score(c); }   // opened inside the tap itself, or Safari keeps it silent
-    let on = await score.toggle(); if (on && paused) on = await score.toggle(); sound.disabled = false; sound.setAttribute('aria-pressed', String(on)); soundLabel.textContent = on ? 'sound on' : 'sound off'; listen.textContent = on ? 'stop it' : 'play it';
+    const sc = await ensureScore();
+    let on: boolean;
+    if (wantsSound && soundBlocked && !paused) {
+      // First click on the sound button when autoplay was blocked should start playback, not mute it
+      const ok = await sc.start();
+      soundBlocked = !ok;
+      on = true;
+      if (ok) { unbindUnlock(); sc.click(); } else bindUnlock();
+    } else {
+      on = await sc.toggle();
+      if (on && paused) on = await sc.toggle();
+      wantsSound = on;
+      soundBlocked = false;
+      if (on) unbindUnlock();
+    }
+    sound.disabled = false;
+    syncSoundUI(on);
   });
-  const listen = $<HTMLButtonElement>('#listen'); listen.addEventListener('click', () => sound.click());
+  listen.addEventListener('click', () => sound.click());
   const pause = $<HTMLButtonElement>('#pause'), pauseLabel = $('#pause span');
   pause.addEventListener('click', () => { playClick(); paused = !paused; pause.setAttribute('aria-pressed', String(paused)); pauseLabel.textContent = paused ? 'play' : 'pause'; if (paused && score?.on) sound.click(); });
   links.forEach((a) => a.addEventListener('click', () => playWhoosh()));
@@ -123,7 +189,17 @@ async function film() {
   const text = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v; };
   let lastClock = -1;
   function ui(T: number) {
-    for (const c of cues) { const on = T >= c.from && T < c.to; if (on !== c.on) { c.on = on; c.el.toggleAttribute('data-on', on); } }
+    const calm = reduced.matches;
+    for (const c of cues) {
+      const on = T >= c.from && T < c.to;
+      if (on !== c.on) { c.on = on; c.el.toggleAttribute('data-on', on); }
+      // Apply arrival background-pull depth ONLY as a chapter enters (never blur an outgoing cue!)
+      if (c.el.classList.contains('plate')) {
+        const enter = clamp((T - c.from) / 0.22, 0, 1);
+        const pull = on && !calm ? Math.pow(1 - enter, 2) : 0;
+        c.el.style.setProperty('--page-pull', pull.toFixed(3));
+      }
+    }
     const i = Math.min(8, Math.floor(T)), s = shots[i], q = T - i, cut = tl.isCut(T);
     const settled = i === 0 || i === 4 || q > (i === 8 ? 0.42 : i === 5 ? 0.5 : i === 7 ? 0.58 : 0.2);
     const [word, on = ''] = (settled ? s.dataset.status! : `running on test ${i}`).split(/(?= on test)/); text(statusText, word); text(statusTest, on);
@@ -142,21 +218,33 @@ async function film() {
     if (cut) { const sec = Math.round(clamp((T - tl.CUT[0] - 0.02) / 0.17, 0, 1) * 1200); if (sec !== lastClock) { if (Math.abs(sec - lastClock) > 20) score?.tick(); lastClock = sec; text(clockEl, `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`); } }
   }
 
-  /* reading a slab: the opening and the ending hold still long enough to point at one */
-  const canRead = (T: number) => T < 0.4 || (T > 8.5 && T < 8.96);
+  /* reading a slab / World Tree timeline branch: opening, Act 07 tree, and finale hold cleanly */
+  const canRead = (T: number) => T < 0.4 || (T > 6.95 && T < 7.82) || (T > 8.5 && T < 8.96);
   let px = -1, py = -1, dirty = false;
   const heroH1 = document.querySelector<HTMLElement>('.title-hero h1');
-  const overHeroTitle = (x: number, y: number) => {
-    if (shown >= 0.46 || !heroH1) return false;
-    const r = heroH1.getBoundingClientRect();
-    return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 12 && y <= r.bottom + 12;
+  const treeCue = document.querySelector<HTMLElement>('#test-7')?.parentElement?.querySelector<HTMLElement>('.cue.plate');
+  const overBlockedText = (x: number, y: number) => {
+    if (shown < 0.46 && heroH1) {
+      const r = heroH1.getBoundingClientRect();
+      if (x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 12 && y <= r.bottom + 12) return true;
+    }
+    if (shown > 6.95 && shown < 7.82 && treeCue) {
+      const r = treeCue.getBoundingClientRect();
+      if (x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12) return true;
+    }
+    return false;
   };
   const show = (x: number, y: number) => {
-    const state = shown < 0.4 ? 8 : 0; // S.INCURSION on Screen 0, S.CLOUD on Screen 8 finale
-    const id = canRead(shown) && !overHeroTitle(x, y) ? world.pick(x, y, state) : -1;
+    const isTree = shown > 6.95 && shown < 7.82;
+    const state = shown < 0.4 ? 8 : isTree ? 7 : 0; // S.INCURSION / S.CROWD (World Tree) / S.CLOUD
+    const id = canRead(shown) && !overBlockedText(x, y) ? world.pick(x, y, state) : -1;
+    world.hoverBranch = isTree && id >= 540 && id < 1500 ? Math.floor((id - 540) / 120) : -1;
     if (id !== world.hover) {
       world.hover = id; tag.hidden = id < 0;
-      if (id >= 0) { const d = describe(rec, id, doom); tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: d.title }), `${d.verdict}`, document.createElement('br'), d.when); }
+      if (id >= 0) {
+        const d = isTree ? describeTree(rec, id, doom) : describe(rec, id, doom);
+        tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: d.title }), `${d.verdict}`, document.createElement('br'), d.when);
+      }
     }
     if (id >= 0) { const w = tag.offsetWidth, h = tag.offsetHeight; tag.style.transform = `translate(${clamp(x + 18, 8, innerWidth - w - 8)}px, ${clamp(y - h - 16, 8, innerHeight - h - 8)}px)`; }
   };
@@ -207,8 +295,6 @@ async function film() {
     if (key !== drawn) settledAt = now; drawn = key;
     world.resize();
     world.render(T, time, dt, { beat: score?.beat() ?? 0, still: calm, fade });
-    const sw = world.swingState;
-    root.style.setProperty('--page-pull', (calm || !sw.active ? 0 : sw.bgPull).toFixed(3));
     if (!root.classList.contains('running')) root.classList.add('running');
     if (!forced && dt > 0 && dt < 0.1 && document.visibilityState === 'visible') {                              // late frames: step quality down, wait, look again
       seen++; if (seen > 20) slow = slow * 0.97 + (dt > 0.0205 ? 0.03 : 0);

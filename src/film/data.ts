@@ -127,6 +127,101 @@ async function fetchRecord(): Promise<Record_> {
   return { names, s, c };
 }
 
+export interface TreeBranchInfo {
+  year: string;
+  title: string;
+  quote: string;
+  stat: string;
+}
+
+/** Verified end-to-end timeline mapped to the 8 hero branches of Act 07's 1,794-block World Tree. */
+export const TREE_BRANCHES: TreeBranchInfo[] = [
+  {
+    year: '2021',
+    title: 'Branch I · SSC, Satara',
+    quote: 'Every origin starts quiet — first discipline forged before the city lights.',
+    stat: 'MSV Satara · 97%',
+  },
+  {
+    year: '2023',
+    title: 'Branch II · HSC, YCIS',
+    quote: 'Higher pressure, sharper instincts. Science became the suit.',
+    stat: 'YCIS Satara · 84.17%',
+  },
+  {
+    year: '2023–27',
+    title: 'Branch III · MIT AoE Pune',
+    quote: 'With great code comes great responsibility — engineered from first principles.',
+    stat: 'B.Tech CE · CGPA 8.48 / 10',
+  },
+  {
+    year: '2025',
+    title: 'Branch IV · AWS Certified',
+    quote: 'One certified shield raised over every deploy before the storm hits.',
+    stat: 'AWS Cloud Practitioner',
+  },
+  {
+    year: '2024–26',
+    title: 'Branch V · Night-Shift Arena',
+    quote: 'Every failed test case rebuilt the reflex. Keep climbing past midnight.',
+    stat: 'LeetCode 279 solved · Rating 1501',
+  },
+  {
+    year: '2025',
+    title: 'Branch VI · HostelHub on EKS',
+    quote: 'When traffic surged past 70% CPU, the line multiplied and never broke.',
+    stat: 'AWS EKS · HPA 2→5 pods · CloudFront OAC',
+  },
+  {
+    year: '2026',
+    title: 'Branch VII · DSA Studio',
+    quote: 'Three coordinated machines over the wire — zero guesswork on the web.',
+    stat: 'LangGraph 9/7/4 nodes · 16 Zod MCP tools',
+  },
+  {
+    year: '2026',
+    title: 'Branch VIII · Colgate GBS, Mumbai',
+    quote: 'Seventeen seconds of cold start crushed down to reflex speed.',
+    stat: '17.3s → 6.9s (~60%) · ADK · pgvector · RAGAS',
+  },
+];
+
+export function describeTree(rec: Record_, i: number, doom = false) {
+  if (i >= 540 && i < 1500) {
+    const bIdx = Math.floor((i - 540) / 120);
+    const b = TREE_BRANCHES[bIdx] ?? TREE_BRANCHES[0];
+    return {
+      title: `${b.year} · ${b.title}`,
+      verdict: `"${b.quote}"`,
+      ok: true,
+      when: doom ? `${b.stat} · TIMELINE LOCKED` : b.stat,
+    };
+  }
+  if (i < 320) {
+    return {
+      title: 'TIMELINE CORE · 2021 → 2027',
+      verdict: '"One braided spine tying roots, code, cloud, and grit into one line."',
+      ok: true,
+      when: doom ? 'CITADEL ARCHIVE · SOVEREIGN TRUNK' : 'HOVER ANY BRANCH TO TRACE A CHAPTER',
+    };
+  }
+  if (i < 540) {
+    return {
+      title: 'ORIGIN ROOTS · Satara → Pune → Mumbai',
+      verdict: '"You never forget the concrete and classrooms that held the first jump."',
+      ok: true,
+      when: 'SSC 97% · HSC 84.17% · MIT AoE 8.48',
+    };
+  }
+  const d = describe(rec, i, doom);
+  return {
+    title: `SIGNAL ORBIT · ${d.title}`,
+    verdict: '"Drifting fragments of shipped commits and midnight experiments."',
+    ok: d.ok,
+    when: doom ? 'EMERALD RING · SECTOR 07' : '40 PUBLIC REPOS · GITHUB',
+  };
+}
+
 export function describe(rec: Record_, i: number, doom = false) {
   const [v, code, n, , passed] = rec.s[i];
   if (doom) {

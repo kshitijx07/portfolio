@@ -67,9 +67,9 @@ const DUSK: Look = { ...RED,
   horizon: hex('#eb453c'), zenith: hex('#2371bb'), glow: [3.2, 1.45, 0.55], glowDir: [0.36, 0.06, -0.93], glowSize: [12], fog: [0.0108],
   key: [4.8, 2.2, 1.4], keyDir: [0.62, 0.34, -0.5], float: [0], ambient: [0.58], slab: hex('#2c2d32') };
 const NIGHT: Look = { ...RED,
-  // Colgate GBS: Venom Trace + Responsibility Blue (fast) vs Crimson (cold)
-  horizon: hex('#183a70'), zenith: hex('#141316'), glow: [0.35, 1.0, 1.9], glowSize: [8], fog: [0.02],
-  key: [0.7, 1.15, 1.9], keyDir: [0.3, 0.55, -0.6], ambient: [0.56], slab: hex('#2c2d32'), float: [0], stamp: [0.35], yes: [0.48, 1.55, 2.85] };
+  // Colgate GBS: Crisp Cosmic Night framing the 1,794-block Timeline World Tree (zero white blowout!)
+  horizon: hex('#163160'), zenith: hex('#0b0c16'), glow: [0.35, 0.92, 1.85], glowSize: [8], fog: [0.0095],
+  key: [1.45, 1.65, 2.35], keyDir: [0.45, 0.62, 0.55], ambient: [0.58], slab: hex('#282d3f'), float: [0], stamp: [0.35], yes: [0.45, 1.48, 2.75] };
 const GREEN: Look = { ...RED,
   // Finale: Image 2 deep cobalt Responsibility Blue + Queens Crimson + Webline White KSHITIJ!
   horizon: hex('#0a3b82'), zenith: hex('#051b40'), glow: [2.8, 0.34, 0.28], glowDir: [0, 0.22, -0.98], glowSize: [6], fog: [0.0066],
@@ -140,12 +140,12 @@ export class CameraPath {
       [6.48, [2.0, 11.2, 31], [2.5, 9.4, -4], 44, { pos: [2.0, 13.0, 38] }],
       [6.82, [16, 13.2, 26], [2.0, 8.6, -4], 44]
     );
-    // Issue #7: Colgate GBS — Rocket straight through the High-Speed Tunnel of Racing Gates!
+    // Issue #7: Colgate GBS — Sweeping Hero Orbit around the 1,794-block Timeline World Tree!
     K.push(
-      [7.1, [0, 4.4, 21], [0, 4.2, -30], 46],
-      [7.42, [0, 4.4, 5], [0, 4.2, -45], 48],
-      [7.66, [0, 4.6, -12], [0, 4.4, -55], 50],
-      [7.86, [6, 11, 18], [0, 4, -12], 42]
+      [7.08, [-9.5, 6.6, 23.5], [0.5, 9.0, -10], 48, { pos: [0, 7.6, 36.5], look: [0, 9.2, -10], fov: 54 }],
+      [7.40, [-1.5, 9.4, 21.5], [0, 9.2, -10], 46, { pos: [0, 8.8, 34.5], look: [0, 9.4, -10], fov: 54 }],
+      [7.68, [10.5, 11.2, 20.5], [-0.5, 9.2, -10], 46, { pos: [4, 10.2, 33], look: [0, 9.2, -10], fov: 54 }],
+      [7.86, [12, 12.2, 24], [0, 8.4, -8], 42]
     );
     // Screen 8: Sunrise anamorphic KSHITIJ finale!
     K.push([8.04, [15, 15, 35], [0, 7.4, -3], 40, { pos: [16, 19, 36], look: [0, 12, -3] }]);

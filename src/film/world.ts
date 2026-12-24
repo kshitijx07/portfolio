@@ -1,6 +1,6 @@
 import {
   AddEquation, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, ClampToEdgeWrapping, CustomBlending, DataTexture, DepthTexture, FloatType, FrontSide,
-  GLSL3, Group, HalfFloatType, InstancedBufferGeometry, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, LineSegments, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, OctahedronGeometry, OneFactor, OrthographicCamera,
+  GLSL3, Group, HalfFloatType, InstancedBufferGeometry, LessEqualCompare, LinearFilter, LinearMipmapLinearFilter, LineSegments, Matrix4, Mesh, MeshBasicMaterial, NearestFilter, OneFactor, OrthographicCamera,
   PerspectiveCamera, PlaneGeometry, Points, Quaternion, RawShaderMaterial, RGBAFormat, Scene, TorusGeometry, UnsignedByteType, UnsignedIntType, Vector2, Vector3, Vector4, WebGLRenderer, WebGLRenderTarget,
   type IUniform, type Texture,
 } from 'three';
@@ -9,6 +9,7 @@ import { DOOM_TAGS, VERDICT_SHORT, type Record_ } from './data';
 import { Layouts, S, STATE_COUNT, rng } from './states';
 import { CameraPath, blankLook, clamp, flatAt, isCut, lampsAt, lookAt_, moveAt, powerAt, smooth, waveAt, CUT, type Lamp } from './timeline';
 import { WebSwingRig, evaluateWebSwing } from './webRig';
+import { WorldTreeRig, TREE_POS } from './worldTree';
 
 type U = Record<string, IUniform>;
 const V = [0, 1, 2, 3].map(() => new Vector3()), HALF = new Vector3(0.5, 0.5, 0.5), FLIP = new Matrix4().makeScale(1, -1, 1), SNAP = new Matrix4();   // scratch, so a frame allocates next to nothing
@@ -57,30 +58,6 @@ function atlas(font: string) {
   return t;
 }
 
-/** Build a sleek 3D gyroscopic latency core (replaces the old flat phone slab in Act 7). */
-function latencyCore() {
-  const g = new Group();
-  g.position.set(0, 4.6, -26);
-  const outerRing = new Mesh(
-    new TorusGeometry(2.55, 0.14, 12, 72),
-    new MeshBasicMaterial({ color: 0xeb453c, transparent: true, opacity: 0.9, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthWrite: false }),
-  );
-  const innerRing = new Mesh(
-    new TorusGeometry(1.55, 0.17, 12, 64),
-    new MeshBasicMaterial({ color: 0x35d6e8, transparent: true, opacity: 0.95, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthWrite: false }),
-  );
-  const core = new Mesh(
-    new OctahedronGeometry(0.85, 0),
-    new MeshBasicMaterial({ color: 0xf5f4f0, wireframe: true, transparent: true, opacity: 0.88, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthWrite: false }),
-  );
-  const pulse = new Mesh(
-    new OctahedronGeometry(0.45, 1),
-    new MeshBasicMaterial({ color: 0x35d6e8, transparent: true, opacity: 0.92, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, depthWrite: false }),
-  );
-  g.add(outerRing, innerRing, core, pulse);
-  return { g, outerRing, innerRing, core, pulse };
-}
-
 /** Procedural 3D geometric tension web (1 draw call): radial spokes + concentric rings in crimson & electric cyan. */
 function tensionWeb() {
   const verts: number[] = [], cols: number[] = [];
@@ -119,7 +96,7 @@ export class World {
   private sun = new OrthographicCamera(-1, 1, 1, -1, 1, 220);
   private u: U; private view: U; private mirrorView: U; private shadowView: U;
   private slabs: Mesh; private slabsMat: RawShaderMaterial; private mirrorMat: RawShaderMaterial; private depthMat: RawShaderMaterial;
-  private floor: Mesh; private skyM: Mesh; private skyMirror: Mesh; private people: Points; private peopleMirror: Points; private dust: Points; private coreRig: ReturnType<typeof latencyCore>; private webSwing: WebSwingRig; private web: LineSegments; private webMat: RawShaderMaterial;
+  private floor: Mesh; private skyM: Mesh; private skyMirror: Mesh; private people: Points; private peopleMirror: Points; private dust: Points; private worldTree: WorldTreeRig; private webSwing: WebSwingRig; private web: LineSegments; private webMat: RawShaderMaterial;
   private riftPlane: Mesh; private riftMat: RawShaderMaterial; private shockRing: Mesh; private shockMat: MeshBasicMaterial; private incursionGrp: Group;
   private main = new Scene(); private mirrorScene = new Scene(); private depthScene = new Scene(); private fs = new Scene(); private fsMesh: Mesh;
   private rtMain!: WebGLRenderTarget; private rtMirror!: WebGLRenderTarget; private rtShadow!: WebGLRenderTarget; private bloom: WebGLRenderTarget[] = [];
@@ -129,7 +106,7 @@ export class World {
   private layoutTex: DataTexture; private infoTex: DataTexture; private doomInfoTex: DataTexture;
   private w = 1; private h = 1; private aspect = 1; private boot = 0; private jolt = 0; private wasCut = false; private lastT = 0; private speed = 0;
   private doomTarget = 0; private doom = 0; private doomWave = 0; private scrollActive = 0;
-  tier = 2; pointer = new Vector2(); private lean = new Vector2(); private stir = new Vector2(); private wasAt = new Vector2(); private sway = new Vector2(); hover = -1;
+  tier = 2; pointer = new Vector2(); private lean = new Vector2(); private stir = new Vector2(); private wasAt = new Vector2(); private sway = new Vector2(); hover = -1; hoverBranch = -1;
   readonly center = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, readonly rec: Record_, font: string, tier: number) {
@@ -170,6 +147,7 @@ export class World {
       uLayout: { value: this.layoutTex }, uInfo: { value: this.infoTex }, uAtlas: { value: atlas(font) },
       uA: { value: 0 }, uB: { value: 1 }, uT: { value: 0 }, uStagger: { value: 0 }, uFall: { value: 0 }, uSpin: { value: 0 }, uFlip: { value: 0 }, uPart: { value: 0 }, uAim: { value: new Vector3(0, 0, -1) }, uFloat: { value: 1 },
       uIncursion: { value: 0 }, uIncursionOn: { value: 0 }, uIncursionT: { value: 0 },
+      uTreeOn: { value: 0 }, uTreeT: { value: 0 }, uHoverBranch: { value: -1 },
       uShadow: { value: null }, uShadowMat: { value: new Matrix4() }, uShadowTexel: { value: 1 / 2048 }, uShadowOn: { value: 1 },
       uLamp: { value: [0, 1, 2, 3].map(() => new Vector4(0, 0, 0, 9)) }, uLampColor: { value: [0, 1, 2, 3].map(() => new Vector3()) },
       uMirror: { value: null }, uMirrorOn: { value: 1 }, uCenter: { value: new Vector3() }, uScale: { value: 1 },
@@ -204,8 +182,7 @@ export class World {
     const dg = new BufferGeometry(); dg.setAttribute('position', new BufferAttribute(dp, 3)); dg.setAttribute('look', new BufferAttribute(dl, 4));
     this.dust = new Points(dg, mat(G.POINT_VERT, G.POINT_FRAG, { ...this.view, uDust: { value: 1 }, uDustF: { value: 1 } }, add)); this.dust.frustumCulled = false; this.dust.renderOrder = 4;
 
-    this.coreRig = latencyCore();
-    this.coreRig.g.visible = false;
+    this.worldTree = new WorldTreeRig();
 
     this.webMat = mat(G.WEB_VERT, G.WEB_FRAG, { ...this.view, uWebPulse: { value: 0 }, uWebAlpha: { value: 0.4 } }, add);
     this.web = new LineSegments(tensionWeb(), this.webMat); this.web.frustumCulled = false; this.web.renderOrder = 3;
@@ -240,7 +217,7 @@ export class World {
     this.shockRing.renderOrder = 3;
     this.incursionGrp.add(this.riftPlane, this.shockRing);
 
-    this.main.add(this.skyM, this.slabs, this.floor, this.coreRig.g, this.incursionGrp, this.web, this.webSwing.group, this.dust, this.people);
+    this.main.add(this.skyM, this.slabs, this.floor, this.worldTree.group, this.incursionGrp, this.web, this.webSwing.group, this.dust, this.people);
     this.mirrorScene.add(this.skyMirror, mesh(g, this.mirrorMat, 1), this.peopleMirror);
     this.depthScene.add(mesh(g, this.depthMat, 0));
     for (const s of [this.main, this.mirrorScene, this.depthScene, this.fs]) s.matrixWorldAutoUpdate = false;
@@ -339,6 +316,12 @@ export class World {
     u.uIncursion.value = incSlam;
     u.uIncursionT.value = o.still ? 0 : time;
 
+    // Act 07 1,794-block Timeline World Tree activation & whole-branch hover highlight
+    const treeOn = smooth(6.78, 7.12, T) * (1 - smooth(7.72, 8.02, T));
+    u.uTreeOn.value = treeOn;
+    u.uTreeT.value = o.still ? 0 : time;
+    u.uHoverBranch.value = treeOn > 0.2 ? this.hoverBranch : -1;
+
     // Evaluate scroll-synced dual POV web page-pull state from exact MOVES transition windows
     const ws = evaluateWebSwing(T, o.still || cut, this.webSwing.state);
     const velNow = dt > 0 ? Math.abs(T - this.lastT) / dt : 0; this.lastT = T;
@@ -408,27 +391,15 @@ export class World {
       (u.uLamp.value as Vector4[])[i].set(l.pos.x, l.pos.y, l.pos.z, 7); (u.uLampColor.value as Vector3[])[i].set(c0, c1, c2).multiplyScalar(0.55 * l.on);
     });
     pos.needsUpdate = lk.needsUpdate = true;
-    const coreOn = smooth(7.05, 7.22, T) * (1 - smooth(7.8, 7.95, T)), coreThere = T > 6.95 && T < 8.05;
-    this.coreRig.g.visible = coreThere;
-    if (coreThere) {
-      const accel = smooth(7.15, 7.62, T);
-      this.coreRig.g.position.set(0, 4.6, -22);
-      this.coreRig.outerRing.rotation.set(time * 0.45, time * 0.65, T * 2.2);
-      this.coreRig.outerRing.scale.setScalar(1.0 + accel * 0.25);
-      this.coreRig.innerRing.rotation.set(-time * 1.15, time * 1.45, -T * 4.5);
-      this.coreRig.core.rotation.set(time * 0.9, time * 1.3, 0);
-      this.coreRig.pulse.scale.setScalar(0.85 + Math.sin(time * 6.0) * 0.14 + o.beat * 0.3);
-      (this.coreRig.outerRing.material as MeshBasicMaterial).color.setHex(this.doom > 0.5 ? 0x315c43 : 0xeb453c);
-      (this.coreRig.innerRing.material as MeshBasicMaterial).color.setHex(this.doom > 0.5 ? 0x4df59c : 0x35d6e8);
-      (this.coreRig.pulse.material as MeshBasicMaterial).color.setHex(this.doom > 0.5 ? 0xa7b2b0 : 0x0878d1);
-      (this.coreRig.outerRing.material as MeshBasicMaterial).opacity = coreOn * 0.88;
-      (this.coreRig.innerRing.material as MeshBasicMaterial).opacity = coreOn * 0.95;
-      (this.coreRig.core.material as MeshBasicMaterial).opacity = coreOn * 0.85;
-      (this.coreRig.pulse.material as MeshBasicMaterial).opacity = coreOn * 0.94;
-      this.coreRig.g.updateMatrixWorld(true);
-    }
-    (u.uLamp.value as Vector4[])[3].set(0, 4.6, -22, 22); const pg = smooth(7.4, 7.68, T);
-    (u.uLampColor.value as Vector3[])[3].set(0.2 + 0.15 * pg, 0.85 + 0.55 * pg, 1.4 - 0.15 * pg).multiplyScalar(coreOn * 1.6);
+    const treeAlpha = smooth(6.74, 7.12, T) * (1 - smooth(7.84, 8.12, T));
+    const treeReveal = smooth(6.78, 7.36, T);
+    this.worldTree.update(c.quaternion, time, treeAlpha, this.doom, o.beat, this.h, treeReveal);
+    (u.uLamp.value as Vector4[])[3].set(TREE_POS.x, 6.4, TREE_POS.z + 5, 26);
+    const pg = smooth(7.2, 7.62, T);
+    const lR = this.doom > 0.5 ? 0.14 : 0.42 + 0.2 * (1 - pg);
+    const lG = this.doom > 0.5 ? 0.88 : 0.62 + 0.28 * pg;
+    const lB = this.doom > 0.5 ? 0.52 : 1.15 - 0.1 * pg;
+    (u.uLampColor.value as Vector3[])[3].set(lR, lG, lB).multiplyScalar(treeAlpha * 0.95);
 
     // sun, following what the camera looks at and snapped to its own texels so shadows never crawl
     const reach = 30 + smooth(0.95, 0.6, T) * 14 + smooth(7.8, 8.2, T) * 14 + smooth(4.7, 4.86, T) * (1 - smooth(4.86, 5.1, T)) * 14, kd = u.uKeyDir.value as Vector3, s = this.sun;

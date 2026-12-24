@@ -2,8 +2,9 @@ import {
   BufferAttribute, BufferGeometry, Group, LineBasicMaterial,
   LineSegments, Mesh, Quaternion, ShaderMaterial, Vector3,
 } from 'three';
-import type { Layouts } from './states';
+import { S, type Layouts } from './states';
 import { clamp, MOVES, smooth } from './timeline';
+import { TREE_ANCHORS } from './worldTree';
 
 /** Exact GLSL hashV() mirror so CPU slab anchor tracks GPU SLAB_XF vertex morphing to the millimeter. */
 function hashV(n: number) {
@@ -421,14 +422,22 @@ export class WebSwingRig {
     this.tmpQ.copy(camQuat);
 
     const grabbedPair = this.anchors[s.moveIdx];
+    const moveTargetState = MOVES[s.moveIdx]?.b;
+    const isTreePull = moveTargetState === S.CROWD;
     this.pairs.forEach((pair, pIdx) => {
       const grab = grabbedPair[pIdx];
-      // Track the REAL live morphing 3D slab in world space!
-      this.sampleSlabPos(morph.a, morph.b, morph.t, morph.stagger, morph.fall, grab.idx, pair.target);
-
-      // Nudge anchor slightly toward the camera so the web-splat hugs the slab's front face cleanly without z-fighting
-      this.toCam.copy(camPos).sub(pair.target).normalize();
-      pair.target.addScaledVector(this.toCam, 0.65);
+      let splatScale = grab.splatScale;
+      if (isTreePull) {
+        // Map Act 6 -> 7 silk webs directly onto the Cosmic World Tree's left & right primary hero boughs!
+        pair.target.copy(TREE_ANCHORS[pIdx]);
+        splatScale = 1.25;
+      } else {
+        // Track the REAL live morphing 3D slab in world space!
+        this.sampleSlabPos(morph.a, morph.b, morph.t, morph.stagger, morph.fall, grab.idx, pair.target);
+        // Nudge anchor slightly toward the camera so the web-splat hugs the slab's front face cleanly without z-fighting
+        this.toCam.copy(camPos).sub(pair.target).normalize();
+        pair.target.addScaledVector(this.toCam, 0.65);
+      }
 
       // Off-screen bottom-corner POV hand origin (no floating shooter ring!)
       pair.origin.copy(camPos)
@@ -454,10 +463,10 @@ export class WebSwingRig {
       u.uTime.value = time;
       u.uDoom.value = doom;
 
-      // Splat size scales relative to the ACTUAL grabbed slab object's dimensions!
+      // Splat size scales relative to the ACTUAL grabbed slab/branch dimensions!
       pair.splat.position.copy(pair.target);
       pair.splat.quaternion.copy(this.tmpQ);
-      pair.splat.scale.setScalar((0.25 + s.splat * 0.75) * grab.splatScale);
+      pair.splat.scale.setScalar((0.25 + s.splat * 0.75) * splatScale);
       pair.splatMat.color.setHex(doom > 0.5 ? 0xb4cec0 : 0xeef1f5);
       pair.splatMat.opacity = s.splat * scrollActive * 0.74;
     });

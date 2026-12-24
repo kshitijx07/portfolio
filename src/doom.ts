@@ -305,7 +305,10 @@ let musicGain: GainNode | undefined;
 let fxGain: GainNode | undefined;
 let analyser: AnalyserNode | undefined;
 let fft: Uint8Array<ArrayBuffer> | undefined;
-let soundOn = false;
+let soundOn = true;
+let soundBlocked = false;
+let unlockBound = false;
+let paused = false;
 let smoothBeat = 0;
 let audioWired = false;
 let mediaFallback = false;
@@ -362,13 +365,13 @@ function initAudio() {
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!soundOn || !audioEl) return;
+    if (!soundOn || paused || !audioEl) return;
     if (document.hidden) {
       if (audioCtx && musicGain) {
         musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
         musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
       }
-      window.setTimeout(() => { if (document.hidden || !soundOn) audioEl?.pause(); }, 280);
+      window.setTimeout(() => { if (document.hidden || !soundOn || paused) audioEl?.pause(); }, 280);
     } else {
       void audioCtx?.resume().catch(() => {});
       void audioEl.play().catch(() => {});
@@ -402,36 +405,105 @@ function servoClick(f0 = 580, f1 = 150) {
 }
 
 const audioBtn = document.getElementById('c-audio') as HTMLButtonElement;
-audioBtn.addEventListener('click', () => {
+const audioLabel = audioBtn.querySelector('span')!;
+const pauseBtn = document.getElementById('c-pause') as HTMLButtonElement;
+const pauseLabel = pauseBtn.querySelector('span')!;
+
+function syncAudioUI() {
+  audioBtn.setAttribute('aria-pressed', String(soundOn));
+  audioLabel.textContent = soundOn ? 'sound on' : 'sound off';
+}
+
+function unbindUnlock() {
+  if (!unlockBound) return;
+  unlockBound = false;
+  removeEventListener('pointerdown', onFirstGesture, true);
+  removeEventListener('keydown', onFirstGesture, true);
+  removeEventListener('touchend', onFirstGesture, true);
+}
+
+function onFirstGesture(e: Event) {
+  if (!soundOn || paused) return;
+  if ((e.target as Element | null)?.closest?.('#c-audio,#c-pause')) return;
+  void tryStartAudio();
+}
+
+function bindUnlock() {
+  if (unlockBound) return;
+  unlockBound = true;
+  addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
+  addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
+  addEventListener('touchend', onFirstGesture, { capture: true, passive: true });
+}
+
+async function tryStartAudio(): Promise<boolean> {
   initAudio();
-  soundOn = !soundOn;
-  if (soundOn) {
-    void audioCtx?.resume().catch(() => {});
-    if (audioEl) {
-      audioEl.volume = mediaFallback ? 0.72 : 1;
-      void audioEl.play().catch((err) => console.warn('citadel audio failed:', err));
-    }
+  if (!audioEl) return false;
+  try {
+    await audioCtx?.resume().catch(() => {});
+    audioEl.volume = mediaFallback ? 0.72 : 1;
+    await audioEl.play();
     if (audioCtx && musicGain) {
       const t = audioCtx.currentTime;
       musicGain.gain.cancelScheduledValues(t);
       musicGain.gain.setTargetAtTime(0.68, t, 0.28);
     }
-    servoClick(220, 62);
-  } else {
-    if (audioCtx && musicGain) {
-      const t = audioCtx.currentTime;
-      musicGain.gain.cancelScheduledValues(t);
-      musicGain.gain.setTargetAtTime(0, t, 0.12);
-    }
-    window.setTimeout(() => {
-      if (!soundOn) {
-        audioEl?.pause();
-        void audioCtx?.suspend().catch(() => {});
-      }
-    }, 340);
+    soundBlocked = false;
+    unbindUnlock();
+    return true;
+  } catch {
+    soundBlocked = true;
+    bindUnlock();
+    return false;
   }
-  audioBtn.setAttribute('aria-pressed', String(soundOn));
-  audioBtn.textContent = soundOn ? 'audio on' : 'audio off';
+}
+
+function hushAudio() {
+  if (audioCtx && musicGain) {
+    const t = audioCtx.currentTime;
+    musicGain.gain.cancelScheduledValues(t);
+    musicGain.gain.setTargetAtTime(0, t, 0.12);
+  }
+  window.setTimeout(() => {
+    if (!soundOn || paused) {
+      audioEl?.pause();
+      void audioCtx?.suspend().catch(() => {});
+    }
+  }, 340);
+}
+
+syncAudioUI();
+void tryStartAudio();
+
+audioBtn.addEventListener('click', () => {
+  initAudio();
+  if (soundOn && soundBlocked && !paused) {
+    void tryStartAudio().then((ok) => { if (ok) servoClick(220, 62); });
+    return;
+  }
+  soundOn = !soundOn;
+  if (soundOn) {
+    if (paused) {
+      paused = false;
+      pauseBtn.setAttribute('aria-pressed', 'false');
+      pauseLabel.textContent = 'pause';
+    }
+    void tryStartAudio().then((ok) => { if (ok) servoClick(220, 62); });
+  } else {
+    soundBlocked = false;
+    unbindUnlock();
+    hushAudio();
+  }
+  syncAudioUI();
+});
+
+pauseBtn.addEventListener('click', () => {
+  servoClick(440, 160);
+  paused = !paused;
+  pauseBtn.setAttribute('aria-pressed', String(paused));
+  pauseLabel.textContent = paused ? 'play' : 'pause';
+  if (paused) hushAudio();
+  else if (soundOn) void tryStartAudio();
 });
 
 function runCommand(raw: string) {
@@ -656,7 +728,7 @@ if (hasWebGL) {
   function frame(now: number) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.08, (now - last) / 1000); last = now;
-    if (!reduced.matches) time += dt;
+    if (!reduced.matches && !paused) time += dt;
 
     const targetT = progressAt();
     tFilm = reduced.matches ? targetT : MathUtils.damp(tFilm, targetT, 6.2, dt);
@@ -732,10 +804,12 @@ if (hasWebGL) {
       b.group.lookAt(0, b.baseY, -12); b.group.rotateY(Math.PI);
     }
     const posAttr = dustGeo.getAttribute('position') as BufferAttribute;
-    for (let i = 0; i < dustCount; i++) {
-      let y = posAttr.getY(i) + dt * 0.65; if (y > 44) y = 0; posAttr.setY(i, y);
+    if (!paused) {
+      for (let i = 0; i < dustCount; i++) {
+        let y = posAttr.getY(i) + dt * 0.65; if (y > 44) y = 0; posAttr.setY(i, y);
+      }
+      posAttr.needsUpdate = true;
     }
-    posAttr.needsUpdate = true;
 
     // Multi-pass render: shadow -> mirror -> HDR main -> bloom pyramid -> final composite
     u.uShadow.value = null;

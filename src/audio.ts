@@ -117,6 +117,20 @@ export class Score {
     }
   }
 
+  /** Attempt to start playback; returns true if playing, false if blocked by browser autoplay policy. */
+  async start(): Promise<boolean> {
+    try {
+      this.wire();
+      this.on = true;
+      await this.ctx!.resume().catch(() => {});
+      await this.el!.play();
+      this.swell();
+      return this.ctx!.state === 'running' && !this.el!.paused;
+    } catch {
+      return false;
+    }
+  }
+
   async toggle(): Promise<boolean> {
     if (this.on) {
       this.on = false;
@@ -127,7 +141,7 @@ export class Score {
       this.wire();
       this.on = true;
       await this.ctx!.resume().catch(() => {});
-      this.el!.play().catch((err) => {
+      await this.el!.play().catch((err) => {
         console.warn('theme audio playback failed:', err);
       });
       this.swell();

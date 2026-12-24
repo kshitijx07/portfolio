@@ -17,7 +17,7 @@ Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamf
     4. `04 STAIRS` — Double-helix ascent (LeetCode & GitHub climb)
     5. `05 HALL` — Three floating LangGraph islands (`9 / 7 / 4` nodes)
     6. `06 BRIDGE` — HostelHub 5-wing cluster & crane (AWS EKS HPA `2 → 5` pods at `70%` CPU)
-    7. `07 CROWD` — Colgate GBS high-speed latency tunnel (`17.3s → 6.9s` gyroscopic core)
+    7. `07 CROWD` — Interactive 1,794-block 3D Timeline World Tree (8 hoverable milestone branches, roots, twisted hourglass trunk & orbital ring; ending at Colgate GBS `17.3s → 6.9s`)
     8. `08 CLOUD` — Anamorphic `KSHITIJ` 3D wordmark finale
 - **Custom GLSL 300 es rendering pipeline:**
   - Two-world incursion motion (`uIncursion`, `uIncursionOn`, `uIncursionT`) with distinct World A/B tinting, jagged lightning fracture seam (`RIFT_VERT` / `RIFT_FRAG`), expanding shockwave torus ring, and subtle peak-impact camera rumble (disabled under `prefers-reduced-motion`).
@@ -32,8 +32,8 @@ Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamf
     2. Clicking or tapping the top-left **spider emblem** **5 times quickly**
     3. Visiting **`/?doom=1`**
   - Click the revealed **`enter the citadel →`** button (bottom-right) or visit `/doom.html` directly to explore a dark **Emerald `#315C43` / Forest `#142C24` / Metallic Silver `#A7B2B0` / Obsidian `#101411`** 3D citadel with **1,400** GPU-morphed slabs across 6 formations, clickable metallic patrol drones, and the interactive `CITADEL-00` command console.
-- **Audio (off by default):**
-  - Web Audio streaming with bass-reactive pulsing, blackout low-pass ducking, tab-visibility hush/swell, and instant procedural SFX (`click`, `thwip`, `whoosh`, `incursion`, `servoClick`). Audio remains off until toggled by the visitor.
+- **Audio (on by default, autoplay-safe):**
+  - Both `/` and `/doom.html` default audio to **ON** and stream via Web Audio with bass-reactive pulsing, blackout low-pass ducking, tab-visibility hush/swell, and instant procedural SFX (`click`, `thwip`, `whoosh`, `incursion`, `servoClick`). If a browser blocks unmuted autoplay prior to user interaction, the first tap/click/key unlocks playback cleanly. Both worlds also share unified rounded-pill `sound` / `pause` controls and edge-dot navigation.
 - **Responsive & accessible:**
   - Adapts across desktop, ultrawide, tablet, portrait phone, small Android/SE, and landscape phones (right-edge chapter dots collapse into a bottom thumb strip on narrow/portrait screens).
   - Supports `prefers-reduced-motion` (still frames, zero web-pull blur/roll), keyboard navigation, skip links, and a non-WebGL readable fallback.
@@ -66,8 +66,8 @@ Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamf
 │   ├── citadel-mark.svg       # Cropped hooded iron face emblem (SVG)
 │   ├── favicon.svg            # Main site emblem
 │   ├── data/profile.json      # Synced coding stats snapshot
-│   ├── theme-audio.webm       # Main soundtrack (off until toggled)
-│   ├── doom-audio.m4a         # Citadel soundtrack (off until toggled)
+│   ├── theme-audio.webm       # Main soundtrack (on by default, autoplay-safe)
+│   ├── doom-audio.m4a         # Citadel soundtrack (on by default, autoplay-safe)
 │   ├── robots.txt
 │   └── sitemap.xml
 └── src/
@@ -84,6 +84,7 @@ Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamf
         ├── timeline.ts        # Camera path, lighting looks & MOVES windows
         ├── shaders.ts         # Cel-shading, halftone, incursion rift & morph shaders
         ├── webRig.ts          # Dual slab-bound braided silk web-pull rig
+        ├── worldTree.ts       # Subtle cosmic filaments & anchor coords for Act 07 tree
         └── world.ts           # Multi-pass WebGL2 renderer & quality tiers
 ```
 
