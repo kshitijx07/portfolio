@@ -2,23 +2,25 @@
 
 A static, frontend-only WebGL2 scroll film portfolio for **Kshitij Kumbhar** (Cloud & Generative AI), built with TypeScript, Vite, and Three.js custom GLSL 300 es shaders.
 
-Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamfered slabs across 8 distinct 3D formations while twin braided pearly-ivory silk threads latch onto live morphing blocks to pull each chapter forward from the deep background. Scrolling up rewinds smoothly.
+Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamfered slabs across 9 distinct 3D formations while twin braided pearly-ivory silk threads latch onto live morphing blocks to pull each chapter forward from the deep background. Scrolling up rewinds smoothly.
 
 ---
 
 ## Highlights
 
 - **Single-draw-call GPU instancing (`DataTexture` morphing):**
-  - One procedural chamfered unit box (`chamferBox()`) rendered via `InstancedBufferGeometry` and morphed in the vertex shader (`SLAB_XF`) across 8 packed layouts:
-    1. `00 CLOUD` — Anamorphic `KSHITIJ` wordmark
-    2. `01 HOUSE` — Satara → Pune rooftop skyline & zipline
-    3. `02 RUIN` — Shattered mid-air energy vortex
-    4. `03 TOWERS` — Twin Cloud & GenAI portal arches
-    5. `04 STAIRS` — Double-helix ascent (LeetCode & GitHub climb)
-    6. `05 HALL` — Three floating LangGraph islands (`9 / 7 / 4` nodes)
-    7. `06 BRIDGE` — HostelHub 5-wing cluster & crane (AWS EKS HPA `2 → 5` pods at `70%` CPU)
-    8. `07 CROWD` — Colgate GBS high-speed latency tunnel (`17.3s → 6.9s` gyroscopic core)
+  - One procedural chamfered unit box (`chamferBox()`) rendered via `InstancedBufferGeometry` and morphed in the vertex shader (`SLAB_XF`) across 9 packed layouts:
+    0. `00 INCURSION` — Opening two-world `X / Y / Z` planetary collision (World A city spires vs. World B ringed hemisphere + exploding radial debris & fracture seam)
+    1. `01 HOUSE` — Satara → Pune rooftop skyline & zipline
+    2. `02 RUIN` — Shattered mid-air energy vortex
+    3. `03 TOWERS` — Twin Cloud & GenAI portal arches
+    4. `04 STAIRS` — Double-helix ascent (LeetCode & GitHub climb)
+    5. `05 HALL` — Three floating LangGraph islands (`9 / 7 / 4` nodes)
+    6. `06 BRIDGE` — HostelHub 5-wing cluster & crane (AWS EKS HPA `2 → 5` pods at `70%` CPU)
+    7. `07 CROWD` — Colgate GBS high-speed latency tunnel (`17.3s → 6.9s` gyroscopic core)
+    8. `08 CLOUD` — Anamorphic `KSHITIJ` 3D wordmark finale
 - **Custom GLSL 300 es rendering pipeline:**
+  - Two-world incursion motion (`uIncursion`, `uIncursionOn`, `uIncursionT`) with distinct World A/B tinting, jagged lightning fracture seam (`RIFT_VERT` / `RIFT_FRAG`), expanding shockwave torus ring, and subtle peak-impact camera rumble (disabled under `prefers-reduced-motion`).
   - 3-band quantized cel shading, rotated 45° Ben-Day halftone dots carved inside shadow bands, crimson/cobalt Fresnel rim lighting, texel-snapped PCF shadows, half-resolution planar floor reflections, and a multi-pass HDR bloom pyramid.
 - **Scroll-gated real-life silk web-pull transitions (`src/film/webRig.ts`):**
   - Two braided silk cables (central load-bearing core + 3 helical outer filaments) launch from off-screen bottom corners and lock onto **2 real morphing 3D slabs** inside each incoming formation using an exact CPU mirror of `SLAB_XF`.
@@ -78,9 +80,9 @@ Scrolling maps straight to **film time**, morphing **1,794** GPU-instanced chamf
     ├── doom.css               # Unified dark emerald/obsidian styling
     └── film/
         ├── data.ts            # Deterministic slab dataset & hover logs
-        ├── states.ts          # 8 GPU-packed 3D slab formations
+        ├── states.ts          # 9 GPU-packed 3D slab formations (incl. S.INCURSION)
         ├── timeline.ts        # Camera path, lighting looks & MOVES windows
-        ├── shaders.ts         # Cel-shading, Ben-Day halftone & morph shaders
+        ├── shaders.ts         # Cel-shading, halftone, incursion rift & morph shaders
         ├── webRig.ts          # Dual slab-bound braided silk web-pull rig
         └── world.ts           # Multi-pass WebGL2 renderer & quality tiers
 ```

@@ -59,7 +59,7 @@ precision highp float;
 precision highp sampler2D;
 uniform sampler2D uLayout;
 uniform int uA, uB;
-uniform float uT, uStagger, uFall, uSpin, uFlip, uPart, uFloat, uTimeV;
+uniform float uT, uStagger, uFall, uSpin, uFlip, uPart, uFloat, uTimeV, uIncursion, uIncursionOn, uIncursionT;
 uniform vec3 uCenter, uAim;
 in vec3 position; in vec3 axis;
 
@@ -101,6 +101,40 @@ Slab slab(){
   s.p += side / gap * (sqrt(gap * gap + clear * clear) - gap);
   s.p.y = max(s.p.y, min(s.h.z, max(a0.y, b0.y)));
   s.p += qrot(s.q, vec3(0,0,1)) * sin(uTimeV * (.25 + r*.3) + r * 40.) * uFloat * (.4 + r) * s.h.z;
+
+  // Multi-axis X / Y / Z Two-World Incursion dynamics (active ONLY on Screen 0 opening)
+  if (uIncursionOn > .001) {
+    vec3 core = vec3(0., 10.6, 0.);
+    vec3 axisA = normalize(vec3(0.42, 0.84, 0.28));
+    vec3 axisB = normalize(vec3(-0.36, -0.82, 0.34));
+    vec3 pushDir = normalize(vec3(6.4, -2.8, -2.6));
+    float slam = uIncursion;
+    if (i < 680) {
+      vec3 cA = vec3(-6.4, 13.4, 2.6);
+      float ang = uIncursionT * 0.22 + slam * 0.65;
+      vec4 spinQ = vec4(axisA * sin(ang * .5), cos(ang * .5));
+      vec3 relA = qrot(spinQ, s.p - cA);
+      vec3 targetA = cA + pushDir * (slam * 3.15) + relA;
+      s.p = mix(s.p, targetA, uIncursionOn);
+      s.q = normalize(mix(s.q, qmul(spinQ, s.q), uIncursionOn));
+    } else if (i < 1360) {
+      vec3 cB = vec3(6.4, 7.8, -2.6);
+      float ang = -(uIncursionT * 0.26 + slam * 0.72);
+      vec4 spinQ = vec4(axisB * sin(ang * .5), cos(ang * .5));
+      vec3 relB = qrot(spinQ, s.p - cB);
+      vec3 targetB = cB - pushDir * (slam * 3.15) + relB;
+      s.p = mix(s.p, targetB, uIncursionOn);
+      s.q = normalize(mix(s.q, qmul(spinQ, s.q), uIncursionOn));
+    } else {
+      vec3 radDir = normalize(s.p - core + vec3(.001, .002, .001));
+      float burst = slam * (1.1 + r * 3.6) + sin(uIncursionT * 2.2 + r * 12.) * .22;
+      float spinD = uIncursionT * (0.45 + r * 0.9) + slam * 2.8;
+      vec3 dAx = normalize(vec3(hashV(float(i)+1.1)-.5, hashV(float(i)+2.3)-.5, hashV(float(i)+3.7)-.5));
+      vec4 spinQ = vec4(dAx * sin(spinD * .5), cos(spinD * .5));
+      s.p += radDir * burst * uIncursionOn;
+      s.q = normalize(mix(s.q, qmul(spinQ, s.q), uIncursionOn));
+    }
+  }
   return s;
 }
 vec3 local(Slab s){
@@ -160,7 +194,7 @@ flat in int vId; flat in float vGlow; in float vClip;
 uniform sampler2D uInfo;
 uniform sampler2D uAtlas;
 uniform vec3 uKey, uKeyDir, uSlab, uNo, uYes, uWaveColor;
-uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap;
+uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap, uIncursionOn;
 layout(location = 0) out vec4 o;
 
 float glyph(float c, vec2 uv, vec2 gx, vec2 gy){
@@ -197,7 +231,18 @@ void main(){
 
   // Give slabs cohesive crimson, cobalt & slate suit-palette tint variation
   vec3 suitTint = mix(uSlab, mix(vec3(.09, .24, .48), vec3(.48, .11, .10), step(.55, r)), .28);
+  // Distinct two-world identity during the Screen 0 incursion collision (World A crimson/cobalt vs World B slate/amber-cyan or emerald/silver!)
+  if (uIncursionOn > .01) {
+    vec3 wATint = mix(vec3(.08, .22, .56), vec3(.62, .12, .11), step(.48, r));
+    vec3 wBTint = mix(vec3(.12, .14, .22), vec3(.72, .38, .12), step(.58, r));
+    vec3 coreTint = vec3(.95, .62, .22);
+    vec3 incTint = vId < 680 ? wATint : vId < 1360 ? wBTint : coreTint;
+    suitTint = mix(suitTint, incTint, uIncursionOn * .78);
+  }
   vec3 doomTint = mix(vec3(.04, .14, .08), vec3(.14, .21, .18), step(.58, r));
+  if (uIncursionOn > .01) {
+    doomTint = mix(doomTint, vId < 680 ? vec3(.06, .18, .12) : vId < 1360 ? vec3(.28, .36, .34) : vec3(.22, .92, .52), uIncursionOn * .75);
+  }
   vec3 base = mix(suitTint, doomTint, uDoom) * (.65 + .45 * r) * (.8 + .4 * grain);
   float rough = mix(.32, .56, grain);
 
@@ -375,6 +420,42 @@ out vec4 o;
 void main(){
   vec3 dCol = mix(vec3(.12, .92, .48), vec3(.66, .76, .7), step(.4, vCol.r));
   o = vec4(mix(vCol, dCol, uDoom) * uWebAlpha * 1.55, uWebAlpha);
+}`;
+
+/* Dimensional fracture seam shader sitting directly between World A and World B on Screen 0 */
+export const RIFT_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec2 uv;
+uniform mat4 viewProj, uModel;
+out vec2 vUv;
+void main(){ vUv = uv; gl_Position = viewProj * uModel * vec4(position, 1.); }`;
+export const RIFT_FRAG = /* glsl */ `
+precision highp float;
+in vec2 vUv;
+uniform float uTime, uRiftAlpha, uIncursion, uDoom, uBeat;
+out vec4 o;
+float hash2r(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float nr(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash2r(i), hash2r(i+vec2(1,0)), f.x), mix(hash2r(i+vec2(0,1)), hash2r(i+vec2(1,1)), f.x), f.y); }
+void main(){
+  vec2 p = vUv - .5;
+  float r = length(p) * 2.;
+  if (r > 1.) discard;
+  float ang = atan(p.y, p.x);
+  // Radial jagged fracture lightning veins radiating out of the impact core
+  float n1 = nr(vec2(ang * 5. + uTime * .9, r * 6. - uTime * 2.2));
+  float n2 = nr(vec2(p.x * 11. + uTime * 1.4, p.y * 11. - uTime * .8));
+  float crack = exp(-abs(n1 - .5) * 26.) * smoothstep(1., .12, r);
+  float crack2 = exp(-abs(p.y - (n2 - .5) * .38) * 18.) * smoothstep(.95, .05, abs(p.x) * 2.);
+  float core = exp(-r * r * (9. - uIncursion * 4.2));
+  float halo = exp(-r * 2.4) * .55;
+  float pulse = 1. + uBeat * .42 + uIncursion * .85;
+
+  vec3 hot = mix(vec3(1.5, .42, .18), vec3(.22, 1.5, .82), uDoom);
+  vec3 edgeCol = mix(vec3(.22, .72, 1.45), vec3(.65, .78, .72), uDoom);
+  vec3 c = hot * (core * 2.1 + crack * 1.35 + crack2 * 1.1) + edgeCol * (halo * .55 + crack * .65);
+  float a = clamp((core + halo + crack * .7 + crack2 * .6) * smoothstep(1., .42, r) * uRiftAlpha, 0., 1.);
+  o = vec4(c * pulse * a, a);
 }`;
 
 export const FS_VERT = /* glsl */ `precision highp float; in vec3 position; out vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;

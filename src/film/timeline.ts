@@ -12,7 +12,7 @@ export const smooth = (a: number, b: number, x: number) => { const t = clamp((x 
 interface Move { at: [number, number]; a: number; b: number; stagger: number; fall: number; spin: number; flip: number; part: number; t: number }
 const go = (from: number, to: number, a: number, b: number, stagger: number, o: Partial<Move> = {}): Move => ({ at: [from, to], a, b, stagger, fall: 0, spin: 0, flip: 0, part: 0, t: 0, ...o });
 export const MOVES: Move[] = [
-  go(0.52, 1.14, S.CLOUD, S.HOUSE, 0.9, { spin: 1, part: 5 }),
+  go(0.52, 1.14, S.INCURSION, S.HOUSE, 0.9, { spin: 1, part: 5 }),
   go(1.72, 2.2, S.HOUSE, S.RUIN, 0.7, { fall: 1, part: 3.4 }),
   go(2.74, 3.42, S.RUIN, S.TOWERS, 1.6, { part: 3 }),
   go(3.76, 4.2, S.TOWERS, S.STAIRS, 1.4, { part: 7 }),
@@ -100,10 +100,10 @@ export class CameraPath {
   build(aspect: number) {
     const w = wordView(aspect), e = w.eye, tall = aspect < 1;
     const K: Key[] = [
-      // Screen 0: Oblique KSHITIJ word shards
-      [-0.2, [21.5, 4.4, 24], [-4, 10.4, -8], 44, { pos: [27, 9, 27], look: [-2, 17, -4], fov: 50 }],
-      [0.3, [24, 3.4, 21], [-4, 9.8, -7], 44, { pos: [30, 6, 26], look: [-2, 15, -4], fov: 50 }],
-      [0.62, [22, 3.2, 27], [-1, 7, -4], 38, { pos: [28, 6, 34], look: [-1, 11, -4], fov: 42 }],
+      // Screen 0: Two-World Incursion colliding across X / Y / Z axes (desktop & portrait mobile framed above title)
+      [-0.2, [17.2, 7.6, 27.5], [0, 10.2, 0], 46, { pos: [13.5, 9.2, 39], look: [0, 11.4, 0], fov: 52 }],
+      [0.32, [14.2, 6.8, 22.8], [0, 10.4, 0], 44, { pos: [11.5, 8.8, 34], look: [0, 11.2, 0], fov: 50 }],
+      [0.62, [18.5, 4.6, 26.5], [-0.5, 8.4, -3], 40, { pos: [20, 7.2, 33], look: [-0.5, 10.5, -3], fov: 44 }],
       // Issue #1: Sweeping crane shot over the comic rooftop skyline & diagonal cable
       [1.04, [-18, 12.5, 22], [1, 7.5, -2], 42, { pos: [-22, 15, 32], look: [0, 7, -2] }],
       [1.42, [4, 14.5, 21], [0, 7.2, -3], 40, { pos: [4, 17, 30], look: [0, 6.8, -3] }],

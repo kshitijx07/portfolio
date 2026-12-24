@@ -11,9 +11,10 @@ import type { Record_ } from './data';
  *   5 HALL       — Issue #5: Three floating LangGraph reactor islands (9 / 7 / 4 nodes)
  *   6 BRIDGE     — Issue #6: Five-wing HostelHub skyscraper cluster + crane (AWS EKS 2→5)
  *   7 CROWD      — Issue #7: High-speed perspective tunnel of racing gates (17.3s → 6.9s)
+ *   8 INCURSION  — Opening: Two colliding fractured 3D worlds across X / Y / Z axes
  */
-export const S = { CLOUD: 0, HOUSE: 1, RUIN: 2, TOWERS: 3, STAIRS: 4, HALL: 5, BRIDGE: 6, CROWD: 7 } as const;
-export const STATE_COUNT = 8;
+export const S = { CLOUD: 0, HOUSE: 1, RUIN: 2, TOWERS: 3, STAIRS: 4, HALL: 5, BRIDGE: 6, CROWD: 7, INCURSION: 8 } as const;
+export const STATE_COUNT = 9;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -101,8 +102,9 @@ export class Layouts {
     this.doubleHelix();  // S.STAIRS (4)
     this.langGraph();    // S.HALL (5)
     this.hostelCity();   // S.BRIDGE (6)
-    this.speedTunnel();  // S.CROWD (7)
-    this.cloud(aspect);  // S.CLOUD (0)
+    this.speedTunnel();      // S.CROWD (7)
+    this.incursionWorlds();  // S.INCURSION (8)
+    this.cloud(aspect);      // S.CLOUD (0)
   }
 
   private set(state: number, i: number, p: Vector3 | number[], q: Quaternion, h: number[], delay: number, glow = 0) {
@@ -439,5 +441,114 @@ export class Layouts {
     }
     const order = this.shuffled(r, this.n);
     parts.slice(0, this.n).forEach((x, j) => this.set(S.CROWD, order[j], x.p, x.q, x.h, x.d, x.glow));
+  }
+
+  /**
+   * State 8 — Opening Two-World Incursion (1,794 slabs colliding across X / Y / Z axes):
+   *   0..679     World A (upper-left-front): fractured Fibonacci sphere shell + protruding city spires
+   *   680..1359  World B (lower-right-back): counter-tilted hemisphere shell + broken orbital ring
+   *   1360..end  Fault seam & radial impact shards exploding outward from (0, 10.6, 0)
+   */
+  private incursionWorlds() {
+    const r = rng(808);
+    const q = new Quaternion();
+    const up = new Vector3(0, 1, 0);
+    const nVec = new Vector3();
+    const core = new Vector3(0, 10.6, 0);
+
+    // Axis perpendicular to the collision plane between World A and World B
+    const wACenter = new Vector3(-6.4, 13.4, 2.6);
+    const wBCenter = new Vector3(6.4, 7.8, -2.6);
+    const tiltA = new Quaternion().setFromEuler(new Euler(0.35, -0.45, 0.25));
+    const tiltB = new Quaternion().setFromEuler(new Euler(-0.28, 0.52, -0.34));
+
+    const worldACount = 680;
+    const worldBCount = 680;
+
+    // 1) World A — Fibonacci curved tectonic crust plates + outward planetary city towers
+    for (let i = 0; i < worldACount; i++) {
+      const isSpire = i >= 500;
+      const idx = isSpire ? i - 500 : i;
+      const total = isSpire ? 180 : 500;
+      const y = 1 - (idx / (total - 1)) * 2;
+      const radXY = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = idx * 2.3999632;
+      nVec.set(Math.cos(th) * radXY, y, Math.sin(th) * radXY).applyQuaternion(tiltA).normalize();
+
+      // Carve a slight flat/jagged crush bias on the face pointing straight at World B
+      const toB = core.clone().sub(wACenter).normalize();
+      const faceDot = nVec.dot(toB);
+      const R = (isSpire ? 5.65 : 4.85) + (r() - 0.5) * 0.55 - Math.max(0, faceDot - 0.4) * 0.9;
+      const px = wACenter.x + nVec.x * R;
+      const py = Math.max(0.8, wACenter.y + nVec.y * R);
+      const pz = wACenter.z + nVec.z * R;
+
+      q.setFromUnitVectors(up, nVec);
+      if (isSpire) {
+        const hLen = 0.55 + r() * 1.15;
+        this.set(S.INCURSION, i, [px, py, pz], q, [0.22 + r() * 0.14, hLen, 0.22 + r() * 0.14], r() * 0.5, faceDot > 0.35 || r() > 0.72 ? 1 : 0.16);
+      } else {
+        const sz = 0.46 + r() * 0.38;
+        this.set(S.INCURSION, i, [px, py, pz], q, [sz, 0.16 + r() * 0.1, sz * (0.7 + r() * 0.6)], r() * 0.5, faceDot > 0.5 ? 0.95 : r() > 0.84 ? 0.7 : 0.08);
+      }
+    }
+
+    // 2) World B — counter-tilted fractured hemisphere + broken planetary ring arc
+    for (let j = 0; j < worldBCount; j++) {
+      const i = worldACount + j;
+      const isRing = j >= 470;
+      if (!isRing) {
+        const y = 1 - (j / 469) * 2;
+        const radXY = Math.sqrt(Math.max(0, 1 - y * y));
+        const th = j * 2.3999632 + 1.1;
+        nVec.set(Math.cos(th) * radXY, y, Math.sin(th) * radXY).applyQuaternion(tiltB).normalize();
+        const toA = core.clone().sub(wBCenter).normalize();
+        const faceDot = nVec.dot(toA);
+        const R = 4.95 + (r() - 0.5) * 0.65 - Math.max(0, faceDot - 0.38) * 1.0;
+        const px = wBCenter.x + nVec.x * R;
+        const py = Math.max(0.8, wBCenter.y + nVec.y * R);
+        const pz = wBCenter.z + nVec.z * R;
+        q.setFromUnitVectors(up, nVec);
+        const sz = 0.44 + r() * 0.42;
+        this.set(S.INCURSION, i, [px, py, pz], q, [sz, 0.17 + r() * 0.12, sz * (0.65 + r() * 0.6)], 0.1 + r() * 0.5, faceDot > 0.45 ? 1 : r() > 0.82 ? 0.78 : 0.1);
+      } else {
+        // Broken diagonal planetary ring wrapping World B
+        const rk = j - 470;
+        const a = (rk / 210) * Math.PI * 1.82 + 0.3;
+        const rad = 6.9 + (r() - 0.5) * 1.7;
+        nVec.set(Math.cos(a), (r() - 0.5) * 0.14, Math.sin(a)).applyQuaternion(tiltB);
+        const px = wBCenter.x + nVec.x * rad;
+        const py = Math.max(0.8, wBCenter.y + nVec.y * rad);
+        const pz = wBCenter.z + nVec.z * rad;
+        q.setFromEuler(new Euler(r() * 0.5, -a, r() * 0.5));
+        this.set(S.INCURSION, i, [px, py, pz], q, [0.55 + r() * 0.35, 0.11, 0.24 + r() * 0.16], 0.2 + r() * 0.5, r() > 0.58 ? 0.92 : 0.22);
+      }
+    }
+
+    // 3) Collision Fault Seam & Exploding 3D Radial Impact Debris (all remaining slabs)
+    const seamAxis = wBCenter.clone().sub(wACenter).normalize();
+    const seamQ = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), seamAxis);
+    for (let i = worldACount + worldBCount; i < this.n; i++) {
+      const k = i - (worldACount + worldBCount);
+      const isCrushRing = k < 170;
+      if (isCrushRing) {
+        const a = (k / 170) * Math.PI * 2 + r() * 0.15;
+        const rad = 2.6 + r() * 2.4;
+        nVec.set(Math.cos(a) * rad, Math.sin(a) * rad, (r() - 0.5) * 0.7).applyQuaternion(seamQ);
+        q.setFromEuler(new Euler(r() * 3.14, r() * 3.14, a));
+        this.set(S.INCURSION, i, [core.x + nVec.x, Math.max(0.6, core.y + nVec.y), core.z + nVec.z], q, [0.22 + r() * 0.28, 0.12 + r() * 0.16, 0.65 + r() * 0.65], r() * 0.4, 1);
+      } else {
+        // Jagged debris blasted across ALL X / Y / Z directions from the impact seam
+        const theta = r() * Math.PI * 2;
+        const phi = Math.acos(2 * r() - 1);
+        const rad = 3.2 + Math.pow(r(), 1.15) * 14.5;
+        const px = core.x + Math.sin(phi) * Math.cos(theta) * rad;
+        const py = Math.max(0.4, core.y + Math.cos(phi) * rad * 0.78);
+        const pz = core.z + Math.sin(phi) * Math.sin(theta) * rad * 0.9;
+        q.setFromEuler(new Euler(phi + r(), theta + r(), r() * 3.14));
+        const sz = 0.22 + r() * 0.48;
+        this.set(S.INCURSION, i, [px, py, pz], q, [sz * 0.48, sz * 0.34, sz * 1.45], r() * 0.6, r() > 0.5 ? 1 : 0.2);
+      }
+    }
   }
 }

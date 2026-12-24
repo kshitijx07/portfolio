@@ -120,6 +120,7 @@ export class World {
   private u: U; private view: U; private mirrorView: U; private shadowView: U;
   private slabs: Mesh; private slabsMat: RawShaderMaterial; private mirrorMat: RawShaderMaterial; private depthMat: RawShaderMaterial;
   private floor: Mesh; private skyM: Mesh; private skyMirror: Mesh; private people: Points; private peopleMirror: Points; private dust: Points; private coreRig: ReturnType<typeof latencyCore>; private webSwing: WebSwingRig; private web: LineSegments; private webMat: RawShaderMaterial;
+  private riftPlane: Mesh; private riftMat: RawShaderMaterial; private shockRing: Mesh; private shockMat: MeshBasicMaterial; private incursionGrp: Group;
   private main = new Scene(); private mirrorScene = new Scene(); private depthScene = new Scene(); private fs = new Scene(); private fsMesh: Mesh;
   private rtMain!: WebGLRenderTarget; private rtMirror!: WebGLRenderTarget; private rtShadow!: WebGLRenderTarget; private bloom: WebGLRenderTarget[] = [];
   private mDown: RawShaderMaterial; private mUp: RawShaderMaterial; private mFinal: RawShaderMaterial;
@@ -168,6 +169,7 @@ export class World {
       uTime: { value: 0 }, uTimeV: { value: 0 }, uTimeP: { value: 0 }, uBeat: { value: 0 }, uDoom: { value: 0 },
       uLayout: { value: this.layoutTex }, uInfo: { value: this.infoTex }, uAtlas: { value: atlas(font) },
       uA: { value: 0 }, uB: { value: 1 }, uT: { value: 0 }, uStagger: { value: 0 }, uFall: { value: 0 }, uSpin: { value: 0 }, uFlip: { value: 0 }, uPart: { value: 0 }, uAim: { value: new Vector3(0, 0, -1) }, uFloat: { value: 1 },
+      uIncursion: { value: 0 }, uIncursionOn: { value: 0 }, uIncursionT: { value: 0 },
       uShadow: { value: null }, uShadowMat: { value: new Matrix4() }, uShadowTexel: { value: 1 / 2048 }, uShadowOn: { value: 1 },
       uLamp: { value: [0, 1, 2, 3].map(() => new Vector4(0, 0, 0, 9)) }, uLampColor: { value: [0, 1, 2, 3].map(() => new Vector3()) },
       uMirror: { value: null }, uMirrorOn: { value: 1 }, uCenter: { value: new Vector3() }, uScale: { value: 1 },
@@ -210,7 +212,35 @@ export class World {
 
     this.webSwing = new WebSwingRig(this.layouts);
 
-    this.main.add(this.skyM, this.slabs, this.floor, this.coreRig.g, this.web, this.webSwing.group, this.dust, this.people);
+    // Opening Two-World Incursion impact rift plane + shockwave ring at collision core (0, 10.6, 0)
+    this.incursionGrp = new Group();
+    this.incursionGrp.position.set(0, 10.6, 0);
+    this.riftMat = new RawShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: G.RIFT_VERT,
+      fragmentShader: G.RIFT_FRAG,
+      uniforms: {
+        viewProj: this.view.viewProj,
+        uModel: { value: new Matrix4() },
+        uTime: { value: 0 },
+        uRiftAlpha: { value: 0 },
+        uIncursion: { value: 0 },
+        uDoom: { value: 0 },
+        uBeat: { value: 0 },
+      },
+      ...add,
+      side: 2,
+    });
+    this.riftPlane = new Mesh(new PlaneGeometry(19, 19), this.riftMat);
+    this.riftPlane.frustumCulled = false;
+    this.riftPlane.renderOrder = 3;
+    this.shockMat = new MeshBasicMaterial({ color: 0xffb224, opacity: 0, ...add });
+    this.shockRing = new Mesh(new TorusGeometry(4.2, 0.14, 10, 72), this.shockMat);
+    this.shockRing.frustumCulled = false;
+    this.shockRing.renderOrder = 3;
+    this.incursionGrp.add(this.riftPlane, this.shockRing);
+
+    this.main.add(this.skyM, this.slabs, this.floor, this.coreRig.g, this.incursionGrp, this.web, this.webSwing.group, this.dust, this.people);
     this.mirrorScene.add(this.skyMirror, mesh(g, this.mirrorMat, 1), this.peopleMirror);
     this.depthScene.add(mesh(g, this.depthMat, 0));
     for (const s of [this.main, this.mirrorScene, this.depthScene, this.fs]) s.matrixWorldAutoUpdate = false;
@@ -302,6 +332,13 @@ export class World {
     const m = moveAt(T);
     u.uA.value = m.a; u.uB.value = m.b; u.uT.value = m.t; u.uStagger.value = m.stagger; u.uFall.value = m.fall; u.uSpin.value = m.spin; u.uFlip.value = m.flip; u.uPart.value = m.part;
 
+    // Opening Two-World Incursion dynamics (active strictly on Screen 0 -> fade smoothly into Act 1)
+    const incOn = 1 - smooth(0.46, 0.86, T);
+    const incSlam = smooth(0.0, 0.48, T);
+    u.uIncursionOn.value = incOn;
+    u.uIncursion.value = incSlam;
+    u.uIncursionT.value = o.still ? 0 : time;
+
     // Evaluate scroll-synced dual POV web page-pull state from exact MOVES transition windows
     const ws = evaluateWebSwing(T, o.still || cut, this.webSwing.state);
     const velNow = dt > 0 ? Math.abs(T - this.lastT) / dt : 0; this.lastT = T;
@@ -329,9 +366,32 @@ export class World {
     c.position.addScaledVector(right, this.lean.x * amt + this.sway.x * end * 7 + ws.sway * this.scrollActive);
     c.position.addScaledVector(fwdPull, -ws.bgDepth);
     c.position.y = Math.max(0.3, c.position.y + this.lean.y * amt * 0.45 + this.sway.y * end * 3 - Math.abs(ws.sway) * 0.2 * this.scrollActive);
+    // Subtle micro-rumble at peak two-world collision impact (T ~ 0.28..0.46)
+    const quake = o.still ? 0 : smooth(0.24, 0.36, T) * (1 - smooth(0.42, 0.56, T)) * 0.14;
+    if (quake > 0.002) {
+      c.position.x += Math.sin(time * 43) * quake;
+      c.position.y += Math.cos(time * 37) * quake * 0.8;
+    }
     c.up.set(0, 1, 0); c.lookAt(look);
     if (Math.abs(ws.roll) > 0.0005 && this.scrollActive > 0.01) c.rotateZ(ws.roll * this.scrollActive);
     c.fov = v[6] + ws.fovKick * this.scrollActive; c.aspect = this.w / this.h; c.updateProjectionMatrix(); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    // Update opening collision rift & shockwave ring facing camera
+    this.incursionGrp.visible = incOn > 0.01 && !cut;
+    if (this.incursionGrp.visible) {
+      this.riftPlane.quaternion.copy(c.quaternion);
+      const ringPhase = (o.still ? 0.35 : (time * 0.42 + incSlam * 0.85) % 1);
+      this.shockRing.rotation.set(Math.PI * 0.36, -0.45 + (o.still ? 0 : time * 0.25), 0.28);
+      this.shockRing.scale.setScalar(0.75 + ringPhase * 2.2 + incSlam * 0.65);
+      this.shockMat.color.setHex(this.doom > 0.5 ? 0x52c484 : incSlam > 0.3 ? 0xffb224 : 0xeb453c);
+      this.shockMat.opacity = incOn * (1 - ringPhase) * 0.55;
+      this.incursionGrp.updateMatrixWorld(true);
+      this.riftMat.uniforms.uModel.value.copy(this.riftPlane.matrixWorld);
+      this.riftMat.uniforms.uTime.value = o.still ? 0 : time;
+      this.riftMat.uniforms.uRiftAlpha.value = incOn * (0.72 + incSlam * 0.28);
+      this.riftMat.uniforms.uIncursion.value = incSlam;
+      this.riftMat.uniforms.uDoom.value = this.doom;
+      this.riftMat.uniforms.uBeat.value = o.beat;
+    }
     this.webSwing.update(c.position, c.quaternion, time, this.doom, this.scrollActive, m);
     const vp = this.view.viewProj.value as Matrix4; vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     (this.view.uInvViewProj.value as Matrix4).copy(vp).invert(); (this.view.uEye.value as Vector3).copy(c.position); (this.view.uEyeP.value as Vector3).copy(c.position);
@@ -397,13 +457,13 @@ export class World {
     this.blit(this.mFinal, null);
   }
 
-  /** Which submission is under the pointer (opening and ending only, where the slabs hold still). */
-  pick(x: number, y: number): number {
+  /** Which submission is under the pointer (opening incursion & finale word only). */
+  pick(x: number, y: number, state: number = S.CLOUD): number {
     const c = this.cam, d = new Vector3((x / this.w) * 2 - 1, 1 - (y / this.h) * 2, 0.5).unproject(c).sub(c.position).normalize(), o = c.position;
     const p = new Vector3(), q = new Quaternion(), h = new Vector3(), lo = new Vector3(), ld = new Vector3();
     let best = Infinity, hit = -1;
     for (let i = 0; i < this.layouts.n; i++) {
-      this.layouts.get(S.CLOUD, i, p, q, h); q.invert();
+      this.layouts.get(state, i, p, q, h); q.invert();
       lo.copy(o).sub(p); if (lo.lengthSq() > 9e3) continue;
       lo.applyQuaternion(q); ld.copy(d).applyQuaternion(q);
       let t0 = 0, t1 = best;

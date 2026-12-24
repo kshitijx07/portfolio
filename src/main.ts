@@ -145,8 +145,15 @@ async function film() {
   /* reading a slab: the opening and the ending hold still long enough to point at one */
   const canRead = (T: number) => T < 0.4 || (T > 8.5 && T < 8.96);
   let px = -1, py = -1, dirty = false;
+  const heroH1 = document.querySelector<HTMLElement>('.title-hero h1');
+  const overHeroTitle = (x: number, y: number) => {
+    if (shown >= 0.46 || !heroH1) return false;
+    const r = heroH1.getBoundingClientRect();
+    return x >= r.left - 16 && x <= r.right + 16 && y >= r.top - 12 && y <= r.bottom + 12;
+  };
   const show = (x: number, y: number) => {
-    const id = canRead(shown) ? world.pick(x, y) : -1;
+    const state = shown < 0.4 ? 8 : 0; // S.INCURSION on Screen 0, S.CLOUD on Screen 8 finale
+    const id = canRead(shown) && !overHeroTitle(x, y) ? world.pick(x, y, state) : -1;
     if (id !== world.hover) {
       world.hover = id; tag.hidden = id < 0;
       if (id >= 0) { const d = describe(rec, id, doom); tag.replaceChildren(Object.assign(document.createElement('b'), { textContent: d.title }), `${d.verdict}`, document.createElement('br'), d.when); }
