@@ -388,14 +388,16 @@ export class WorldTreeRig {
     beat: number,
     scalePx: number,
     pullReveal: number,
+    spanX = 1,
   ) {
     if (alpha < 0.01) {
       this.group.visible = false;
       return;
     }
     this.group.visible = true;
-    // Slight organic scale-bloom emergence from deep tunnel as Act 07 locks in
-    this.group.scale.setScalar(0.84 + 0.16 * pullReveal);
+    const sc = 0.84 + 0.16 * pullReveal;
+    // Scale atmospheric filament backing horizontally to hug the responsive wide tree crown!
+    this.group.scale.set(sc * (0.85 + 0.25 * spanX), sc, sc);
     this.corePlane.quaternion.copy(camQuat);
 
     this.tubeMat.uniforms.uTime.value = time;

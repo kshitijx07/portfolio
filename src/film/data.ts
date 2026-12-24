@@ -186,9 +186,26 @@ export const TREE_BRANCHES: TreeBranchInfo[] = [
   },
 ];
 
+const OBELISK_INFO: TreeBranchInfo[] = [
+  { year: 'WAYPOINT I', title: 'Satara Obelisk', quote: 'Where discipline started — long before any cloud server existed.', stat: 'MSV 97% · YCIS 84.17%' },
+  { year: 'WAYPOINT II', title: 'Pune Obelisk', quote: 'Four years of systems, algorithms, and midnight debugging.', stat: 'MIT AoE Pune · CGPA 8.48/10' },
+  { year: 'WAYPOINT III', title: 'Mumbai Obelisk', quote: 'Real production heat — cutting Gemini latency when every second counted.', stat: 'Colgate GBS · 17.3s → 6.9s' },
+  { year: 'WAYPOINT IV', title: 'Cloud Obelisk', quote: 'Certified armor wrapped around containers, clusters, and edge caches.', stat: 'AWS CCP · EKS · CloudFront OAC' },
+];
+
 export function describeTree(rec: Record_, i: number, doom = false) {
-  if (i >= 540 && i < 1500) {
-    const bIdx = Math.floor((i - 540) / 120);
+  if (i >= 1780) {
+    return {
+      title: doom ? 'CITADEL BREACHED · ENTER REALM' : 'SIGNAL 00 · ENCRYPTED MONOLITH',
+      verdict: doom
+        ? '"The obsidian hall awaits. Click to cross straight into The Citadel."'
+        : '"Hidden green flame hums inside the iron. Click to flip reality — or type doom."',
+      ok: true,
+      when: doom ? 'CLICK → OPEN /doom.html' : 'SECRET EASTER EGG · CLICK TO UNLOCK',
+    };
+  }
+  if (i >= 460 && i < 1340) {
+    const bIdx = Math.floor((i - 460) / 110);
     const b = TREE_BRANCHES[bIdx] ?? TREE_BRANCHES[0];
     return {
       title: `${b.year} · ${b.title}`,
@@ -197,28 +214,56 @@ export function describeTree(rec: Record_, i: number, doom = false) {
       when: doom ? `${b.stat} · TIMELINE LOCKED` : b.stat,
     };
   }
-  if (i < 320) {
+  if (i < 280) {
     return {
       title: 'TIMELINE CORE · 2021 → 2027',
       verdict: '"One braided spine tying roots, code, cloud, and grit into one line."',
       ok: true,
-      when: doom ? 'CITADEL ARCHIVE · SOVEREIGN TRUNK' : 'HOVER ANY BRANCH TO TRACE A CHAPTER',
+      when: doom ? 'CITADEL ARCHIVE · SOVEREIGN TRUNK' : 'HOVER OR CLICK ANY BRANCH / OBELISK',
     };
   }
-  if (i < 540) {
+  if (i < 460) {
     return {
       title: 'ORIGIN ROOTS · Satara → Pune → Mumbai',
-      verdict: '"You never forget the concrete and classrooms that held the first jump."',
+      verdict: '"You never forget the classrooms and concrete that held the first jump."',
       ok: true,
       when: 'SSC 97% · HSC 84.17% · MIT AoE 8.48',
     };
   }
+  if (i >= 1340 && i < 1400) {
+    const ob = OBELISK_INFO[Math.floor((i - 1340) / 15)] ?? OBELISK_INFO[0];
+    return {
+      title: `${ob.year} · ${ob.title}`,
+      verdict: `"${ob.quote}"`,
+      ok: true,
+      when: ob.stat,
+    };
+  }
+  if (i >= 1400 && i < 1480) {
+    return {
+      title: i < 1440 ? 'WEST ARCH PLINTH · Foundations' : 'EAST ARCH PLINTH · Production',
+      verdict: i < 1440
+        ? '"DSA, graphs, and clean code carrying the weight of every tower."'
+        : '"PostgreSQL 16, pgvector, Langfuse & OpenTelemetry guarding every request."',
+      ok: true,
+      when: i < 1440 ? 'LEETCODE 279 · RATING 1501' : '16 ZOD MCP TOOLS · RAGAS',
+    };
+  }
+  if (i >= 1480 && i < 1600) {
+    const d = describe(rec, i, doom);
+    return {
+      title: `DATA CRATE · ${d.title}`,
+      verdict: '"Archived shard orbiting the clearing — click to pulse its trace."',
+      ok: d.ok,
+      when: d.when,
+    };
+  }
   const d = describe(rec, i, doom);
   return {
-    title: `SIGNAL ORBIT · ${d.title}`,
-    verdict: '"Drifting fragments of shipped commits and midnight experiments."',
+    title: `PAPER SPARK · ${d.title}`,
+    verdict: '"Drifting leaf-note from shipped commits and midnight experiments."',
     ok: d.ok,
-    when: doom ? 'EMERALD RING · SECTOR 07' : '40 PUBLIC REPOS · GITHUB',
+    when: doom ? 'EMERALD RING · SECTOR 07' : 'OPEN-SOURCE ARCHIVE · GITHUB',
   };
 }
 

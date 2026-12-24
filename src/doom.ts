@@ -320,7 +320,9 @@ function initAudio() {
   const el = new Audio(AUDIO_URL);
   el.loop = true;
   el.preload = 'auto';
-  el.crossOrigin = 'anonymous';
+  el.setAttribute('playsinline', '');
+  el.setAttribute('webkit-playsinline', '');
+  (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
   el.volume = 1;
   audioEl = el;
 
@@ -420,6 +422,7 @@ function unbindUnlock() {
   removeEventListener('pointerdown', onFirstGesture, true);
   removeEventListener('keydown', onFirstGesture, true);
   removeEventListener('touchend', onFirstGesture, true);
+  removeEventListener('click', onFirstGesture, true);
 }
 
 function onFirstGesture(e: Event) {
@@ -434,18 +437,21 @@ function bindUnlock() {
   addEventListener('pointerdown', onFirstGesture, { capture: true, passive: true });
   addEventListener('keydown', onFirstGesture, { capture: true, passive: true });
   addEventListener('touchend', onFirstGesture, { capture: true, passive: true });
+  addEventListener('click', onFirstGesture, { capture: true, passive: true });
 }
 
 async function tryStartAudio(): Promise<boolean> {
   initAudio();
   if (!audioEl) return false;
   try {
-    await audioCtx?.resume().catch(() => {});
     audioEl.volume = mediaFallback ? 0.72 : 1;
-    await audioEl.play();
-    if (audioCtx && musicGain) {
+    const pResume = audioCtx?.resume().catch(() => {});
+    const pPlay = audioEl.play();
+    await Promise.all([pResume, pPlay]);
+    if (audioCtx && musicGain && !mediaFallback) {
       const t = audioCtx.currentTime;
       musicGain.gain.cancelScheduledValues(t);
+      musicGain.gain.setValueAtTime(musicGain.gain.value, t);
       musicGain.gain.setTargetAtTime(0.68, t, 0.28);
     }
     soundBlocked = false;

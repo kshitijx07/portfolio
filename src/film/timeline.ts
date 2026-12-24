@@ -1,5 +1,5 @@
 import { Color, Vector3 } from 'three';
-import { S, BRIDGE_Y, HALL, stairAt, stepCount, wordView } from './states';
+import { S, BRIDGE_Y, HALL, stairAt, stepCount, treeSpanX, wordView } from './states';
 
 /**
  * Film time T = chapter + progress through that chapter's section (0 = title ... 8 = accepted, 9 = credits).
@@ -140,12 +140,23 @@ export class CameraPath {
       [6.48, [2.0, 11.2, 31], [2.5, 9.4, -4], 44, { pos: [2.0, 13.0, 38] }],
       [6.82, [16, 13.2, 26], [2.0, 8.6, -4], 44]
     );
-    // Issue #7: Colgate GBS — Sweeping Hero Orbit around the 1,794-block Timeline World Tree!
+    // Issue #7: Colgate GBS — Responsive camera framing wide 1,794-block World Tree at ~60% of every viewport!
+    const sx = treeSpanX(aspect);
+    const treeFov = tall ? 54 : 48;
+    const tanH = Math.tan((treeFov * Math.PI) / 360);
+    const treeW = 19.2 * sx;
+    const treeH = 17.2;
+    const dW = treeW / ((tall ? 0.72 : 0.60) * 2 * tanH * aspect);
+    const dH = treeH / (0.72 * 2 * tanH);
+    const treeD = Math.min(54, Math.max(25, Math.max(dW, dH)));
+    const orbX = tall ? 3.2 : 8.5;
+    const tZ = -10 + treeD;
+    const lookY = tall ? 7.4 : 8.6;
     K.push(
-      [7.08, [-9.5, 6.6, 23.5], [0.5, 9.0, -10], 48, { pos: [0, 7.6, 36.5], look: [0, 9.2, -10], fov: 54 }],
-      [7.40, [-1.5, 9.4, 21.5], [0, 9.2, -10], 46, { pos: [0, 8.8, 34.5], look: [0, 9.4, -10], fov: 54 }],
-      [7.68, [10.5, 11.2, 20.5], [-0.5, 9.2, -10], 46, { pos: [4, 10.2, 33], look: [0, 9.2, -10], fov: 54 }],
-      [7.86, [12, 12.2, 24], [0, 8.4, -8], 42]
+      [7.08, [-orbX, 7.2, tZ * 1.01], [0.4, lookY, -10], treeFov, { pos: [-orbX * 0.6, 8.0, tZ], look: [0, lookY, -10], fov: treeFov }],
+      [7.40, [-1.4, 9.2, tZ], [0, lookY + 0.1, -10], treeFov, { pos: [0, 8.8, tZ], look: [0, lookY + 0.1, -10], fov: treeFov }],
+      [7.68, [orbX, 10.6, -10 + treeD * 0.92], [-0.4, lookY + 0.1, -10], treeFov, { pos: [orbX * 0.65, 9.8, tZ * 0.96], look: [0, lookY, -10], fov: treeFov }],
+      [7.86, [orbX * 1.15, 11.8, -10 + treeD * 1.02], [0, lookY - 0.3, -8.5], treeFov - 2, { fov: treeFov - 2 }]
     );
     // Screen 8: Sunrise anamorphic KSHITIJ finale!
     K.push([8.04, [15, 15, 35], [0, 7.4, -3], 40, { pos: [16, 19, 36], look: [0, 12, -3] }]);

@@ -60,7 +60,7 @@ precision highp sampler2D;
 uniform sampler2D uLayout;
 uniform int uA, uB;
 uniform float uT, uStagger, uFall, uSpin, uFlip, uPart, uFloat, uTimeV, uIncursion, uIncursionOn, uIncursionT, uTreeOn, uTreeT;
-uniform vec3 uCenter, uAim;
+uniform vec3 uCenter, uAim, uShrinePos;
 in vec3 position; in vec3 axis;
 
 float hashV(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
@@ -136,24 +136,50 @@ Slab slab(){
     }
   }
 
-  // Organic sway & slow orbital timeline ring spin on Act 07 1,794-block World Tree
+  // Organic sway, paper-leaf flutter, crate bob, halo orbit & secret monolith beacon on Act 07 World Tree
   if (uTreeOn > .001) {
-    if (i >= 540 && i < 1500) {
-      float bIdx = floor(float(i - 540) / 120.);
-      float local = float(i - 540) - bIdx * 120.;
-      float isLeaf = step(52., local);
-      float sway = (0.08 + isLeaf * 0.16) * uTreeOn;
-      s.p.x += sin(uTreeT * 1.1 + bIdx * 1.7 + r * 4.) * sway;
-      s.p.y += cos(uTreeT * 0.9 + bIdx * 2.1 + r * 3.) * sway * 0.6;
-    } else if (i >= 1500) {
-      vec3 tCenter = vec3(0., 7.6, -10.);
-      float orbitSpeed = i < 1670 ? 0.16 : 0.24;
-      float ang = uTreeT * orbitSpeed * (mod(float(i), 2.) > .5 ? 1. : -0.75);
+    if (i >= 460 && i < 1340) {
+      float bIdx = floor(float(i - 460) / 110.);
+      float local = float(i - 460) - bIdx * 110.;
+      float isLeaf = step(62., local);
+      float sway = (0.05 + isLeaf * 0.18) * uTreeOn;
+      s.p.x += sin(uTreeT * (0.95 + isLeaf * 0.55) + bIdx * 1.7 + r * 5.) * sway;
+      s.p.y += cos(uTreeT * (0.85 + isLeaf * 0.6) + bIdx * 2.1 + r * 4.) * sway * 0.72;
+      if (isLeaf > 0.5) {
+        float fl = sin(uTreeT * (1.8 + r * 1.6) + r * 20.) * 0.36 * uTreeOn;
+        vec4 lq = vec4(normalize(vec3(0.4, 0.9, 0.2)) * sin(fl * .5), cos(fl * .5));
+        s.q = normalize(qmul(lq, s.q));
+      }
+    } else if (i >= 1480 && i < 1600) {
+      s.p.y += sin(uTreeT * 1.15 + r * 24.) * 0.22 * uTreeOn;
+      float rot = sin(uTreeT * 0.55 + r * 12.) * 0.18 * uTreeOn;
+      vec4 cq = vec4(0., sin(rot * .5), 0., cos(rot * .5));
+      s.q = normalize(qmul(cq, s.q));
+    } else if (i >= 1600 && i < 1780) {
+      vec3 tCenter = vec3(0., 8.2, -10.);
+      float isLoose = step(1708., float(i));
+      float orbitSpeed = mix(0.14, 0.22, isLoose);
+      float ang = uTreeT * orbitSpeed * (mod(float(i), 2.) > .5 ? 1. : -0.78);
       vec4 oq = vec4(0., sin(ang * .5), 0., cos(ang * .5));
       vec3 rel = qrot(oq, s.p - tCenter);
-      if (i >= 1670) rel.y += sin(uTreeT * 0.8 + r * 20.) * 0.45;
+      if (isLoose > 0.5) {
+        rel.y += sin(uTreeT * 1.05 + r * 22.) * 0.52;
+        float pf = sin(uTreeT * 2.1 + r * 18.) * 0.48 * uTreeOn;
+        s.q = normalize(qmul(vec4(normalize(vec3(0.6, 0.4, 0.7)) * sin(pf * .5), cos(pf * .5)), s.q));
+      }
       s.p = mix(s.p, tCenter + rel, uTreeOn);
       s.q = normalize(mix(s.q, qmul(oq, s.q), uTreeOn));
+    } else if (i >= 1790 && i <= 1792) {
+      float ang = uTreeT * 1.25;
+      vec4 rq = vec4(0., sin(ang * .5), 0., cos(ang * .5));
+      vec3 rel = qrot(rq, s.p - uShrinePos);
+      rel.y += sin(uTreeT * 2.2 + float(i) * 2.1) * 0.22;
+      s.p = mix(s.p, uShrinePos + rel, uTreeOn);
+      s.q = normalize(mix(s.q, qmul(rq, s.q), uTreeOn));
+    } else if (i == 1793) {
+      s.p.y += sin(uTreeT * 1.9) * 0.2 * uTreeOn;
+      float spin = uTreeT * 0.9 * uTreeOn;
+      s.q = normalize(qmul(vec4(0., sin(spin * .5), 0., cos(spin * .5)), s.q));
     }
   }
   return s;
@@ -215,7 +241,7 @@ flat in int vId; flat in float vGlow; in float vClip;
 uniform sampler2D uInfo;
 uniform sampler2D uAtlas;
 uniform vec3 uKey, uKeyDir, uSlab, uNo, uYes, uWaveColor;
-uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap, uIncursionOn, uTreeOn, uHoverBranch;
+uniform float uAmbient, uPower, uStamp, uWave, uHover, uFlat, uCheap, uIncursionOn, uTreeOn, uHoverGroup;
 layout(location = 0) out vec4 o;
 
 float glyph(float c, vec2 uv, vec2 gx, vec2 gy){
@@ -264,36 +290,117 @@ void main(){
   if (uIncursionOn > .01) {
     doomTint = mix(doomTint, vId < 680 ? vec3(.06, .18, .12) : vId < 1360 ? vec3(.28, .36, .34) : vec3(.22, .92, .52), uIncursionOn * .75);
   }
-  // Act 07 1,794-block Timeline World Tree coloring (distinct Spider-palette bark, 8 branches & leaves!)
-  float branchMatch = 0.;
+  // Act 07 1,794-block Timeline World Tree coloring + procedural bark/paper/stone/monolith micro-textures
+  float groupMatch = 0.;
+  float isShrine = 0.;
+  vec3 shrineEmissive = vec3(0.);
   if (uTreeOn > .01) {
-    vec3 treeCol = vec3(.24, .11, .11); // rich obsidian-crimson bark trunk
-    vec3 dTreeCol = vec3(.05, .15, .10);
-    if (vId < 320) {
-      treeCol = mix(vec3(.18, .08, .10), vec3(.58, .16, .14), step(.66, r));
-      dTreeCol = mix(vec3(.04, .14, .09), vec3(.18, .42, .28), step(.66, r));
-    } else if (vId < 540) {
-      treeCol = mix(vec3(.28, .12, .08), vec3(.78, .28, .14), step(.6, r)); // warm amber-brick roots
-      dTreeCol = mix(vec3(.04, .16, .10), vec3(.22, .58, .36), step(.6, r));
-    } else if (vId < 1500) {
-      float bIdx = floor(float(vId - 540) / 120.);
-      float local = float(vId - 540) - bIdx * 120.;
-      float isLeaf = step(52., local);
-      // Alternating Queens Crimson / Responsibility Blue / Electric Cyan / Amber across the 8 timeline branches!
-      vec3 bLimb = mod(bIdx, 2.) < .5 ? vec3(.12, .28, .58) : vec3(.56, .12, .14);
+    vec2 faceRaw = abs(vFace.z) > .5 ? vLocal.xy : abs(vFace.y) > .5 ? vLocal.xz : vLocal.zy;
+    vec2 faceHalf = max(abs(vFace.z) > .5 ? vHalf.xy : abs(vFace.y) > .5 ? vHalf.xz : vHalf.zy, vec2(.02));
+    vec2 fuv = faceRaw / faceHalf; // clean centered -1..1 face coordinates
+    float border = max(abs(fuv.x), abs(fuv.y));
+
+    vec3 treeCol = vec3(.22, .10, .10);
+    vec3 dTreeCol = vec3(.05, .14, .09);
+    float myGroup = -1.;
+
+    if (vId < 460) {
+      // Sculpted bark trunk (0..279) & grounded roots (280..459): vertical fluted bark grooves + glowing sap fissures
+      float bark = 0.5 + 0.5 * sin(fuv.x * 16.0 + (uCheap > .5 ? 0. : noise(uv * 6.5) * 4.2));
+      float fissure = smoothstep(.78, .96, bark) * (vId < 280 ? 1. : .75);
+      vec3 darkBark = vId < 280 ? vec3(.14, .06, .08) : vec3(.20, .09, .07);
+      vec3 ridgeBark = vId < 280 ? vec3(.48, .15, .13) : vec3(.66, .24, .13);
+      vec3 sapCol = vId < 280 ? vec3(.98, .58, .22) : vec3(.26, .74, .96);
+      treeCol = mix(darkBark, ridgeBark, bark * .78);
+      treeCol = mix(treeCol, sapCol, fissure * .46);
+      vec3 dBark = mix(vec3(.03, .11, .07), vec3(.15, .36, .24), bark * .8);
+      dTreeCol = mix(dBark, vec3(.26, .88, .52), fissure * .48);
+    } else if (vId < 1340) {
+      // 8 wide Timeline Branches (110 blocks each: 0..33 limb, 34..61 sub-twigs, 62..109 flat paper-leaf tiles)
+      float bIdx = floor(float(vId - 460) / 110.);
+      float local = float(vId - 460) - bIdx * 110.;
+      float isLeaf = step(62., local);
+      myGroup = bIdx;
+      vec3 bLimb = mod(bIdx, 2.) < .5 ? vec3(.10, .25, .52) : vec3(.48, .11, .13);
       vec3 bLeaf = bIdx < 2. ? vec3(.92, .28, .24)
                  : bIdx < 4. ? vec3(.18, .62, .98)
                  : bIdx < 6. ? vec3(.98, .68, .16)
                  : vec3(.22, .82, .96);
-      treeCol = mix(bLimb, bLeaf, isLeaf * (.7 + .3 * r));
-      dTreeCol = mix(vec3(.08, .28, .18), mix(vec3(.24, .78, .48), vec3(.65, .74, .72), step(.5, r)), isLeaf * .82);
-      if (uHoverBranch > -.5 && abs(bIdx - uHoverBranch) < .5) branchMatch = 1.;
+      if (isLeaf < .5) {
+        // Wood-metal segmented branch limb & sub-twig seams
+        float seam = 1. - smoothstep(.04, .14, abs(fract(fuv.y * 2.5 + .5) - .5));
+        float bGrain = 0.5 + 0.5 * sin(fuv.x * 14. + fuv.y * 3.);
+        treeCol = bLimb * (.78 + .32 * bGrain) + vec3(.14, .22, .30) * seam * .35;
+        dTreeCol = mix(vec3(.07, .24, .16), vec3(.22, .56, .38), bGrain * .65 + seam * .2);
+      } else {
+        // Flat printed comic-paper leaf sheet: warm paper base + crisp center fold crease + faint note lines & stipple
+        vec3 paperCol = mix(bLeaf, vec3(.95, .92, .86), .42);
+        float fold = exp(-abs(fuv.x) * 18.);
+        float inkRule = step(.72, fract(fuv.y * 3.8 + .15)) * (1. - step(.82, abs(fuv.x)));
+        float fiber = uCheap > .5 ? .5 : noise(uv * 18.);
+        float stipple = halftone(fuv * 14., 2.2, .32);
+        treeCol = paperCol * (.88 + .16 * fiber);
+        treeCol = mix(treeCol, bLeaf * .62, inkRule * .26 + stipple * .16);
+        treeCol = mix(treeCol, vec3(.99, .97, .92), fold * .28);
+        vec3 dPaper = mix(vec3(.24, .76, .48), vec3(.72, .80, .78), step(.48, r));
+        dTreeCol = mix(dPaper, vec3(.08, .28, .18), inkRule * .28 + stipple * .14) + fold * .16;
+      }
+    } else if (vId < 1400) {
+      // 4 Corner Obelisk Pillars (15 blocks each): carved stone panel border + inlaid glowing seams
+      float obIdx = floor(float(vId - 1340) / 15.);
+      myGroup = 10. + obIdx;
+      float frame = smoothstep(.62, .76, border) * (1. - smoothstep(.82, .92, border));
+      float inner = step(.52, abs(fuv.x)) < .5 ? 0. : 1.;
+      vec3 stone = mix(vec3(.13, .16, .24), vec3(.28, .20, .24), step(.5, mod(obIdx, 2.)));
+      vec3 trim = mod(obIdx, 2.) < .5 ? vec3(.24, .78, .98) : vec3(.95, .42, .24);
+      treeCol = mix(stone, trim, frame * .72 + (1. - inner) * .12);
+      dTreeCol = mix(vec3(.07, .14, .11), vec3(.32, .88, .58), frame * .72);
+    } else if (vId < 1480) {
+      // 2 Stepped Basin Arch Plinths: carved slab inlays
+      float pIdx = floor(float(vId - 1400) / 40.);
+      myGroup = 14. + pIdx;
+      float panel = smoothstep(.58, .72, border) * (1. - smoothstep(.80, .92, border));
+      treeCol = mix(vec3(.14, .16, .22), pIdx < .5 ? vec3(.24, .64, .96) : vec3(.96, .58, .22), panel * .62);
+      dTreeCol = mix(vec3(.06, .13, .10), vec3(.30, .78, .52), panel * .62);
+    } else if (vId < 1600) {
+      // 120 Floating Data Crates: X-brace tech panel + glowing corner runes
+      myGroup = 16.;
+      float xBrace = smoothstep(.86, .95, 1. - abs(abs(fuv.x) - abs(fuv.y)));
+      float frame = smoothstep(.66, .78, border) * (1. - smoothstep(.84, .94, border));
+      vec3 crateBase = mix(vec3(.14, .22, .36), vec3(.34, .15, .18), step(.55, r));
+      vec3 crateGlow = step(.55, r) < .5 ? vec3(.24, .82, .98) : vec3(.98, .60, .20);
+      treeCol = mix(crateBase, crateGlow, max(frame * .7, xBrace * .42));
+      dTreeCol = mix(vec3(.07, .16, .12), vec3(.36, .88, .58), max(frame * .68, xBrace * .4));
+    } else if (vId < 1780) {
+      // Orbital halo ring & fluttering loose paper sparks
+      float isPaper = step(1708., float(vId));
+      if (isPaper > .5) {
+        float fold = exp(-abs(fuv.x) * 16.);
+        vec3 baseP = mix(vec3(.22, .62, .96), vec3(.98, .62, .22), step(.5, r));
+        treeCol = mix(baseP, vec3(.96, .93, .88), .44 + fold * .28);
+        dTreeCol = mix(vec3(.28, .82, .52), vec3(.72, .80, .76), step(.5, r));
+      } else {
+        float seam = smoothstep(.68, .84, border);
+        treeCol = mix(vec3(.18, .44, .86), vec3(.96, .58, .18), step(.52, r)) + seam * .2;
+        dTreeCol = mix(vec3(.24, .68, .44), vec3(.68, .76, .72), step(.5, r)) + seam * .18;
+      }
     } else {
-      treeCol = mix(vec3(.18, .46, .88), vec3(.96, .58, .18), step(.52, r));
-      dTreeCol = mix(vec3(.24, .68, .44), vec3(.68, .76, .72), step(.5, r));
+      // 1780..1793: SECRET EMERALD CITADEL MONOLITH EASTER EGG (pulses emerald even in normal mode!)
+      isShrine = 1.;
+      myGroup = 20.;
+      float sigilA = smoothstep(.82, .95, 1. - abs(abs(fuv.x) - abs(fuv.y) * .85));
+      float sigilB = smoothstep(.78, .92, 1. - abs(fuv.x));
+      float ring = smoothstep(.62, .76, border) * (1. - smoothstep(.80, .92, border));
+      float pulse = .65 + .35 * sin(uTime * 3.1 + float(vId) * .45);
+      float rune = max(max(sigilA * .75, sigilB * .55), ring);
+      treeCol = mix(vec3(.05, .09, .08), vec3(.14, .28, .22), border * .5);
+      dTreeCol = mix(vec3(.04, .12, .08), vec3(.18, .38, .28), border * .5);
+      shrineEmissive = vec3(.14, 1.05, .52) * (0.28 + rune * 1.15) * pulse;
     }
+
     suitTint = mix(suitTint, treeCol, uTreeOn * .88);
     doomTint = mix(doomTint, dTreeCol, uTreeOn * .88);
+    if (uHoverGroup > -.5 && myGroup > -.5 && abs(myGroup - uHoverGroup) < .5) groupMatch = 1.;
   }
   vec3 base = mix(suitTint, doomTint, uDoom) * (.65 + .45 * r) * (.8 + .4 * grain);
   float rough = mix(.32, .56, grain);
@@ -352,10 +459,15 @@ void main(){
   // Apply crisp Venom-Trace comic ink outline around chamfered bevels
   c = mix(c, vec3(.02, .018, .028), inkLine * .82);
 
-  // Whole-branch luminous amber/emerald highlight while hovering any block on a timeline branch!
-  if (branchMatch > .5) {
-    vec3 hl = mix(vec3(1.55, 1.05, .28), vec3(.42, 1.48, .92), uDoom);
-    c = mix(c, hl, .48);
+  // Secret Monolith self-illuminates emerald sigils even before Doom mode is unlocked!
+  if (isShrine > .5) c += shrineEmissive * uTreeOn * mix(.85, 1.45, uDoom);
+
+  // Whole-group luminous amber/emerald highlight while hovering any branch, obelisk, plinth, crate, or monolith!
+  if (groupMatch > .5) {
+    vec3 hl = isShrine > .5
+      ? vec3(.32, 1.82, .96)
+      : mix(vec3(1.55, 1.05, .28), vec3(.42, 1.48, .92), uDoom);
+    c = mix(c, hl, isShrine > .5 ? .58 : .48);
   }
   if (abs(float(vId) - uHover) < .5) c = mix(c, vec3(1.9, 1.55, .45), .82);
   c = applyFog(c, vPos);

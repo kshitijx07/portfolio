@@ -47,6 +47,22 @@ export const stairYaw = (k: number) => (k / Math.max(1, stepCount())) * Math.PI 
 export const BRIDGE_Y = 8.4;
 export const HALL = { cols: 39, rows: 46, dx: 2.35, dz: 2.7, z0: 22 };
 
+/** Single source of truth for Act 07 World Tree block ID ranges (shared by states, data, shaders & hover). */
+export const TREE_RANGES = {
+  trunkEnd: 280,
+  rootsEnd: 460,
+  branchesStart: 460,
+  branchSize: 110,
+  branchesEnd: 1340,   // 8 × 110 = 880 blocks (34 limb + 28 sub-twig + 48 paper-leaf tiles)
+  obelisksStart: 1340, // 4 corner pillars × 15 blocks = 60 blocks (1340..1399)
+  plinthsStart: 1400,  // 2 stepped basin shrine bridges × 40 blocks = 80 blocks (1400..1479)
+  cratesStart: 1480,   // 120 floating data crates & rune blocks (1480..1599)
+  orbitStart: 1600,    // 180 tilted orbital halo & floating paper sparks (1600..1779)
+  shrineStart: 1780,   // 14-block secret emerald monolith Easter egg (1780..1793)
+} as const;
+
+export const treeSpanX = (aspect: number) => Math.min(1.55, Math.max(0.76, aspect * 0.78));
+
 /* ------------------------------------------------------------------ anamorphic "KSHITIJ" word */
 const W = 9, H = 22, K = 3;
 const GLYPH: Record<string, number[][]> = {
@@ -102,9 +118,9 @@ export class Layouts {
     this.doubleHelix();  // S.STAIRS (4)
     this.langGraph();    // S.HALL (5)
     this.hostelCity();   // S.BRIDGE (6)
-    this.speedTunnel();      // S.CROWD (7)
-    this.incursionWorlds();  // S.INCURSION (8)
-    this.cloud(aspect);      // S.CLOUD (0)
+    this.speedTunnel(aspect); // S.CROWD (7) — responsive wide Timeline World Tree + props + secret shrine
+    this.incursionWorlds();   // S.INCURSION (8)
+    this.cloud(aspect);       // S.CLOUD (0)
   }
 
   private set(state: number, i: number, p: Vector3 | number[], q: Quaternion, h: number[], delay: number, glow = 0) {
@@ -413,80 +429,88 @@ export class Layouts {
   }
 
   /**
-   * State 7 — Issue #7: Monumental 1,794-block 3D Timeline World Tree (NO tunnel rings!):
-   *   0 .. 319     Twisted braided trunk (hourglass waist, bark + core vein glow)
-   *   320 .. 539   Grounded sweeping root tendrils along y = 0 mirror basin
-   *   540 .. 1499  8 distinct hoverable hero timeline branches (120 blocks each: 52 limb + 68 foliage blocks)
-   *   1500 .. end  Orbital tilted debris ring & drifting miniature crown sparks
-   *   Note: unshuffled deterministic IDs so shader & hover pick() map exact branch indices cleanly.
+   * State 7 — Issue #7: Responsive 1,794-block Timeline World Tree + Surrounding 3D Props + Secret Monolith:
+   *   0 .. 279      Twisted hourglass braided bark trunk
+   *   280 .. 459    Sweeping grounded roots across the wet obsidian mirror floor
+   *   460 .. 1339   8 wide Hero Timeline Branches (110 blocks each: 34 limb + 28 forking sub-twigs + 48 flat paper-leaf tiles)
+   *   1340 .. 1399  4 Corner Obelisk Pillars (Satara, Pune, Mumbai, Cloud — 15 blocks each)
+   *   1400 .. 1479  2 Stepped Basin Arch Plinths framing the roots (40 blocks each)
+   *   1480 .. 1599  120 Floating Data Crates & Rune Clusters around the clearing
+   *   1600 .. 1779  180 Tilted Orbital Halo Ring & fluttering paper sparks
+   *   1780 .. 1793  14-block Secret Emerald Citadel Monolith Easter Egg (click to breach/enter!)
    */
-  private speedTunnel() {
+  speedTunnel(aspect = 1.6) {
     const r = rng(707);
     const q = new Quaternion();
     const up = new Vector3(0, 1, 0);
     const dir = new Vector3();
     const cx = 0, cz = -10;
+    const sx = treeSpanX(aspect); // dynamic horizontal spread for ~60% screen coverage on every resolution!
 
-    // 1) 0..319 — Twisted hourglass braided trunk (8 twisting helical bark strands)
-    for (let i = 0; i < 320; i++) {
+    // 1) 0..279 — Sculpted twisted hourglass bark trunk (smaller tightly layered bark bricks)
+    for (let i = 0; i < 280; i++) {
       const strand = i % 8;
-      const step = Math.floor(i / 8); // 0..39
-      const u = step / 39;
-      const y = 0.25 + u * 10.6;
-      const waist = Math.pow(Math.abs(u - 0.44) / 0.56, 1.45);
-      const rad = 1.25 + waist * (u < 0.44 ? 1.85 : 1.55);
-      const twist = (strand / 8) * Math.PI * 2 + (u - 0.44) * 2.45;
-      const px = cx + Math.cos(twist) * rad + (r() - 0.5) * 0.16;
-      const pz = cz + Math.sin(twist) * rad * 0.85 + (r() - 0.5) * 0.16;
-      const tangentX = -Math.sin(twist) * 0.55;
-      const tangentZ = Math.cos(twist) * 0.45;
-      dir.set(tangentX, 1.0, tangentZ).normalize();
+      const step = Math.floor(i / 8); // 0..34
+      const u = step / 34;
+      const y = 0.22 + u * 10.2;
+      const waist = Math.pow(Math.abs(u - 0.42) / 0.58, 1.48);
+      const rad = (1.12 + waist * (u < 0.42 ? 1.85 : 1.55)) * (0.88 + 0.12 * sx);
+      const twist = (strand / 8) * Math.PI * 2 + (u - 0.42) * 2.65;
+      const px = cx + Math.cos(twist) * rad + (r() - 0.5) * 0.14;
+      const pz = cz + Math.sin(twist) * rad * 0.8 + (r() - 0.5) * 0.14;
+      dir.set(-Math.sin(twist) * 0.58, 1.0, Math.cos(twist) * 0.42).normalize();
       q.setFromUnitVectors(up, dir);
-      const glow = strand % 2 === 0 && step % 3 === 0 ? 0.95 : 0.14;
-      this.set(S.CROWD, i, [px, y, pz], q, [0.46 + r() * 0.16, 0.34 + r() * 0.14, 0.36 + r() * 0.12], u * 0.65, glow);
+      const glow = strand % 2 === 0 && step % 3 === 0 ? 0.92 : 0.1;
+      this.set(S.CROWD, i, [px, y, pz], q, [0.34 + r() * 0.12, 0.36 + r() * 0.12, 0.26 + r() * 0.1], u * 0.62, glow);
     }
 
-    // 2) 320..539 — Grounded sweeping roots fanning across the wet mirror floor
-    for (let k = 0; k < 220; k++) {
-      const i = 320 + k;
+    // 2) 280..459 — Sweeping grounded roots flaring wider horizontally across the basin
+    for (let k = 0; k < 180; k++) {
+      const i = 280 + k;
       const rootIdx = k % 8;
-      const step = Math.floor(k / 8); // 0..27
-      const u = step / 27;
-      const a0 = (rootIdx / 8) * Math.PI * 2 + 0.18;
-      const a = a0 + Math.sin(u * 4.5 + rootIdx) * 0.24;
-      const rad = 1.65 + u * 8.4;
-      const y = Math.max(0.18, (1 - u) * (1 - u) * 2.6 + Math.sin(u * Math.PI * 2) * 0.28 + 0.16);
-      const px = cx + Math.cos(a) * rad;
-      const pz = cz + Math.sin(a) * rad * 0.82;
-      dir.set(Math.cos(a) * 0.9, -0.35 * (1 - u), Math.sin(a) * 0.8).normalize();
+      const step = Math.floor(k / 8); // 0..22
+      const u = step / 22;
+      const a0 = (rootIdx / 8) * Math.PI * 2 + 0.2;
+      const a = a0 + Math.sin(u * 4.8 + rootIdx) * 0.26;
+      const rx = (1.45 + u * 8.6) * (0.82 + 0.22 * sx);
+      const rz = (1.45 + u * 6.8) * 0.84;
+      const y = Math.max(0.14, (1 - u) * (1 - u) * 2.4 + Math.sin(u * Math.PI * 2) * 0.24 + 0.14);
+      const px = cx + Math.cos(a) * rx;
+      const pz = cz + Math.sin(a) * rz;
+      dir.set(Math.cos(a) * 0.92, -0.34 * (1 - u), Math.sin(a) * 0.72).normalize();
       q.setFromUnitVectors(up, dir);
-      const thick = 0.48 - u * 0.26;
-      const glow = step % 4 === 0 ? 0.88 : 0.1;
-      this.set(S.CROWD, i, [px, y, pz], q, [thick, thick * 0.62, thick * 1.35], 0.1 + u * 0.55, glow);
+      const thick = 0.4 - u * 0.22;
+      const glow = step % 4 === 0 ? 0.85 : 0.08;
+      this.set(S.CROWD, i, [px, y, pz], q, [thick, thick * 0.52, thick * 1.38], 0.08 + u * 0.52, glow);
     }
 
-    // 3) 540..1499 — 8 Hero Timeline Branches (120 chamfered rectangular blocks each)
+    // 3) 460..1339 — 8 Wide Hero Timeline Branches (110 blocks each: 34 limb + 28 sub-twig + 48 paper-leaf tiles)
     const branchSpecs: [number, number, number, number][] = [
-      // [azimuth rad, reach, forkY, tipY]
-      [2.68, 8.0, 6.4, 10.6],  // 0: 2021 SSC Satara (front-left lower)
-      [3.22, 8.8, 7.6, 13.8],  // 1: 2023 HSC YCIS (far-left high)
-      [0.45, 8.0, 6.6, 10.8],  // 2: 2023-27 MIT AoE (front-right lower)
-      [3.92, 8.2, 8.2, 14.8],  // 3: 2025 AWS CCP (back-left mid)
-      [2.18, 6.4, 9.2, 16.5],  // 4: 2024-26 LeetCode (top-left crown)
-      [0.96, 6.6, 9.2, 16.4],  // 5: 2025 HostelHub EKS (top-right crown)
-      [-0.18, 8.6, 7.8, 14.2], // 6: 2026 DSA Studio (far-right high)
-      [1.57, 5.8, 9.6, 17.2],  // 7: 2026 Colgate GBS (front-center hero!)
+      // [azimuth rad, base reach, forkY, tipY]
+      [2.82, 8.8, 6.2, 10.6],  // 0: 2021 SSC Satara (wide front-left low)
+      [3.16, 9.6, 7.6, 13.8],  // 1: 2023 HSC YCIS (widest left high)
+      [0.32, 8.8, 6.4, 10.8],  // 2: 2023-27 MIT AoE (wide front-right low)
+      [3.68, 8.6, 8.4, 14.8],  // 3: 2025 AWS CCP (back-left sweeping)
+      [2.32, 7.2, 9.2, 16.4],  // 4: 2024-26 LeetCode (upper-left crown)
+      [0.82, 7.2, 9.2, 16.2],  // 5: 2025 HostelHub EKS (upper-right crown)
+      [-0.08, 9.5, 7.8, 14.2], // 6: 2026 DSA Studio (widest right high)
+      [1.57, 6.0, 9.5, 16.9],  // 7: 2026 Colgate GBS (front-center crown hero!)
     ];
 
     const p0 = new Vector3(), p1 = new Vector3(), p2 = new Vector3(), pt = new Vector3(), prev = new Vector3();
+    const sideV = new Vector3(), twigEnd = new Vector3();
     for (let b = 0; b < 8; b++) {
-      const [az, reach, forkY, tipY] = branchSpecs[b];
-      const baseId = 540 + b * 120;
-      p0.set(cx + Math.cos(az) * 1.45, forkY, cz + Math.sin(az) * 1.25);
-      p1.set(cx + Math.cos(az + 0.14) * reach * 0.56, forkY + (tipY - forkY) * 0.62 + 1.0, cz + Math.sin(az + 0.14) * reach * 0.48);
-      p2.set(cx + Math.cos(az) * reach, tipY, cz + Math.sin(az) * reach * 0.78);
+      const [az, baseReach, forkY, tipY] = branchSpecs[b];
+      const baseId = 460 + b * 110;
+      const rX = baseReach * sx; // expand wide horizontally for desktop/ultrawide!
+      const rZ = baseReach * 0.68;
 
-      const limbCount = 52;
+      p0.set(cx + Math.cos(az) * 1.35 * (0.85 + 0.15 * sx), forkY, cz + Math.sin(az) * 1.1);
+      p1.set(cx + Math.cos(az + 0.12) * rX * 0.56, forkY + (tipY - forkY) * 0.64 + 0.9, cz + Math.sin(az + 0.12) * rZ * 0.52);
+      p2.set(cx + Math.cos(az) * rX, tipY, cz + Math.sin(az) * rZ);
+
+      // 3a) 34 tapering primary limb blocks
+      const limbCount = 34;
       for (let m = 0; m < limbCount; m++) {
         const u = m / (limbCount - 1);
         const inv = 1 - u;
@@ -495,57 +519,156 @@ export class Layouts {
           inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y,
           inv * inv * p0.z + 2 * inv * u * p1.z + u * u * p2.z,
         );
-        if (m === 0) prev.copy(p0).addScaledVector(up, -0.5);
+        if (m === 0) prev.copy(p0).addScaledVector(up, -0.45);
         dir.copy(pt).sub(prev).normalize();
         q.setFromUnitVectors(up, dir);
         prev.copy(pt);
-        const taper = 0.44 * (1 - u * 0.58);
-        const glow = m % 4 === 0 || u > 0.85 ? 0.95 : 0.18;
-        this.set(S.CROWD, baseId + m, [pt.x, pt.y, pt.z], q, [taper, taper * 1.38, taper * 0.9], 0.2 + u * 0.55, glow);
+        const taper = 0.36 * (1 - u * 0.6);
+        const glow = m % 4 === 0 || u > 0.88 ? 0.92 : 0.16;
+        this.set(S.CROWD, baseId + m, [pt.x, pt.y, pt.z], q, [taper, taper * 1.48, taper * 0.78], 0.18 + u * 0.5, glow);
       }
 
-      // 68 crisp rectangular foliage/canopy blocks clustered around branch elbow & tip
-      for (let m = limbCount; m < 120; m++) {
-        const u = 0.46 + r() * 0.58;
-        const inv = 1 - Math.min(1, u);
-        const um = Math.min(1, u);
-        const bx = inv * inv * p0.x + 2 * inv * um * p1.x + um * um * p2.x;
-        const by = inv * inv * p0.y + 2 * inv * um * p1.y + um * um * p2.y;
-        const bz = inv * inv * p0.z + 2 * inv * um * p1.z + um * um * p2.z;
-        const spread = 0.8 + (um - 0.4) * 3.8;
+      // 3b) 28 forking secondary sub-twig blocks (gives authentic branching tree silhouette!)
+      const twigTips: Vector3[] = [];
+      for (let t = 0; t < 4; t++) {
+        const u = 0.4 + t * 0.16;
+        const inv = 1 - u;
+        const forkX = inv * inv * p0.x + 2 * inv * u * p1.x + u * u * p2.x;
+        const forkYp = inv * inv * p0.y + 2 * inv * u * p1.y + u * u * p2.y;
+        const forkZ = inv * inv * p0.z + 2 * inv * u * p1.z + u * u * p2.z;
+        const side = t % 2 === 0 ? 1 : -1;
+        sideV.set(Math.cos(az + side * 0.78) * (1.8 + r() * 1.1) * sx * 0.85, 0.9 + r() * 1.35, Math.sin(az + side * 0.78) * (1.2 + r() * 0.8));
+        twigEnd.set(forkX + sideV.x, forkYp + sideV.y, forkZ + sideV.z);
+        twigTips.push(twigEnd.clone());
+        dir.copy(sideV).normalize();
+        q.setFromUnitVectors(up, dir);
+        for (let s = 0; s < 7; s++) {
+          const st = (s + 0.5) / 7;
+          const sz = 0.2 - st * 0.1;
+          this.set(
+            S.CROWD,
+            baseId + limbCount + t * 7 + s,
+            [forkX + sideV.x * st, forkYp + sideV.y * st, forkZ + sideV.z * st],
+            q,
+            [sz * 0.85, sz * 1.85, sz * 0.72],
+            0.3 + st * 0.35,
+            s === 6 ? 0.95 : 0.14,
+          );
+        }
+      }
+
+      // 3c) 48 crisp FLAT "paper-leaf" rectangular sheets fluttering around branch tips & sub-twigs!
+      for (let m = 62; m < 110; m++) {
+        const useTwig = m < 94;
+        const anchor = useTwig ? twigTips[m % twigTips.length] : p2;
         const theta = r() * Math.PI * 2;
         const phi = Math.acos(2 * r() - 1);
-        const dist = (0.3 + Math.pow(r(), 0.72) * 0.95) * spread;
-        const lx = bx + Math.sin(phi) * Math.cos(theta) * dist;
-        const ly = Math.max(4.4, by + Math.cos(phi) * dist * 0.62 + 0.45);
-        const lz = bz + Math.sin(phi) * Math.sin(theta) * dist * 0.75;
-        q.setFromEuler(new Euler(r() * 3.14, r() * 3.14, r() * 3.14));
-        const sz = 0.22 + r() * 0.28;
-        const glow = r() > 0.68 ? 1.0 : 0.14;
-        this.set(S.CROWD, baseId + m, [lx, ly, lz], q, [sz * 1.45, sz * 0.42, sz * 0.95], 0.35 + r() * 0.55, glow);
+        const spread = useTwig ? 1.45 * (0.85 + 0.18 * sx) : 2.1 * (0.85 + 0.18 * sx);
+        const dist = 0.2 + Math.pow(r(), 0.7) * spread;
+        const lx = anchor.x + Math.sin(phi) * Math.cos(theta) * dist;
+        const ly = Math.max(4.5, anchor.y + Math.cos(phi) * dist * 0.56 + 0.22);
+        const lz = anchor.z + Math.sin(phi) * Math.sin(theta) * dist * 0.72;
+        // Flat thin comic paper-sheet proportions so leaves flutter delicately like tiny floating papers!
+        q.setFromEuler(new Euler((r() - 0.5) * 1.5, r() * 6.28, (r() - 0.5) * 1.5));
+        const sz = 0.18 + r() * 0.2;
+        const glow = r() > 0.7 ? 0.95 : 0.14;
+        this.set(S.CROWD, baseId + m, [lx, ly, lz], q, [sz * 1.48, 0.048, sz * 0.92], 0.36 + r() * 0.52, glow);
       }
     }
 
-    // 4) 1500..1793 — Floating tilted orbital timeline ring & drifting spark blocks around the tree
-    const ringTilt = new Quaternion().setFromEuler(new Euler(0.28, 0.0, -0.22));
-    for (let i = 1500; i < this.n; i++) {
-      const k = i - 1500;
-      const inRing = k < 170;
-      if (inRing) {
-        const a = (k / 170) * Math.PI * 2 + (r() - 0.5) * 0.12;
-        const rad = 10.6 + (r() - 0.5) * 2.4;
-        dir.set(Math.cos(a) * rad, (r() - 0.5) * 0.65, Math.sin(a) * rad).applyQuaternion(ringTilt);
-        q.setFromEuler(new Euler(r() * 0.6, -a, r() * 0.6));
-        const sz = 0.2 + r() * 0.26;
-        this.set(S.CROWD, i, [cx + dir.x, 7.6 + dir.y, cz + dir.z], q, [sz * 1.75, sz * 0.34, sz * 0.7], r() * 0.7, r() > 0.55 ? 0.92 : 0.18);
+    // 4) 1340..1399 — 4 Corner Obelisk Pillars around the clearing (Satara, Pune, Mumbai, Cloud)
+    const obelisks: [number, number, number][] = [
+      [-10.2 * sx, -4.5, 4.6], // Satara
+      [-9.0 * sx, -15.5, 5.8], // Pune
+      [9.4 * sx, -5.0, 5.2],   // Mumbai
+      [6.4 * sx, -16.8, 6.2],  // Cloud
+    ];
+    obelisks.forEach(([ox, oz, oh], oi) => {
+      const startId = 1340 + oi * 15;
+      for (let k = 0; k < 15; k++) {
+        if (k < 2) {
+          // Stepped stone pedestal base
+          this.set(S.CROWD, startId + k, [ox, 0.24 + k * 0.36, oz], new Quaternion(), [1.15 - k * 0.22, 0.22, 1.15 - k * 0.22], 0.25 + k * 0.05, 0.12);
+        } else if (k === 14) {
+          // Floating hovering diamond capstone beacon
+          q.setFromEuler(new Euler(0.78, oi * 0.8, 0.78));
+          this.set(S.CROWD, startId + k, [ox, oh + 0.95, oz], q, [0.34, 0.34, 0.34], 0.72, 1.0);
+        } else {
+          const u = (k - 2) / 11;
+          const sz = 0.62 - u * 0.2;
+          this.set(S.CROWD, startId + k, [ox, 0.95 + u * (oh - 1.15), oz], new Quaternion(), [sz, 0.28, sz], 0.3 + u * 0.38, k % 3 === 0 ? 0.88 : 0.1);
+        }
+      }
+    });
+
+    // 5) 1400..1479 — 2 Low Stepped Basin Arch Plinths framing the wet reflective ground
+    for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+      const side = sideIdx === 0 ? -1 : 1;
+      const startId = 1400 + sideIdx * 40;
+      for (let k = 0; k < 40; k++) {
+        const u = k / 39;
+        const a = Math.PI * (0.14 + u * 0.72);
+        const px = side * (4.6 * sx + Math.sin(a) * 2.2);
+        const pz = cz + (u - 0.5) * 11.2;
+        const py = 0.22 + (k % 2 === 0 ? 0.1 : 0.32) + Math.sin(u * Math.PI) * 0.35;
+        this.set(S.CROWD, startId + k, [px, py, pz], new Quaternion().setFromEuler(new Euler(0, side * 0.25, 0)), [0.46, 0.18, 0.36], 0.18 + u * 0.35, k % 5 === 0 ? 0.85 : 0.08);
+      }
+    }
+
+    // 6) 1480..1599 — 120 Interactive Floating Data Crates & Rune Clusters hovering around the clearing
+    for (let i = 1480; i < 1600; i++) {
+      const k = i - 1480;
+      const a = (k / 120) * Math.PI * 2 + (r() - 0.5) * 0.28;
+      const radX = (5.4 + r() * 7.8) * sx;
+      const radZ = 4.2 + r() * 6.8;
+      const y = 0.9 + Math.pow(r(), 0.85) * 5.8;
+      q.setFromEuler(new Euler(r() * 0.6, a, r() * 0.6));
+      const sz = 0.24 + r() * 0.26;
+      this.set(S.CROWD, i, [cx + Math.cos(a) * radX, y, cz + Math.sin(a) * radZ], q, [sz * 1.15, sz * 0.78, sz], 0.22 + r() * 0.58, r() > 0.58 ? 0.95 : 0.12);
+    }
+
+    // 7) 1600..1779 — Tilted Wide Orbital Halo Ring & fluttering loose paper leaves
+    const ringTilt = new Quaternion().setFromEuler(new Euler(0.24, 0.0, -0.18));
+    for (let i = 1600; i < 1780; i++) {
+      const k = i - 1600;
+      if (k < 108) {
+        const a = (k / 108) * Math.PI * 2 + (r() - 0.5) * 0.08;
+        const radX = (11.2 + (r() - 0.5) * 2.0) * sx;
+        const radZ = 9.4 + (r() - 0.5) * 1.6;
+        dir.set(Math.cos(a) * radX, (r() - 0.5) * 0.55, Math.sin(a) * radZ).applyQuaternion(ringTilt);
+        q.setFromEuler(new Euler(r() * 0.5, -a, r() * 0.5));
+        const sz = 0.22 + r() * 0.22;
+        this.set(S.CROWD, i, [cx + dir.x, 8.2 + dir.y, cz + dir.z], q, [sz * 1.65, 0.08, sz * 0.68], r() * 0.68, r() > 0.5 ? 0.92 : 0.16);
       } else {
-        // Rising floating canopy ember/data bricks encircling the crown
+        // Loose fluttering tiny paper sheets drifting around the wide canopy
         const a = r() * Math.PI * 2;
-        const rad = 7.4 + r() * 9.5;
-        const y = 3.2 + r() * 16.5;
+        const radX = (5.8 + r() * 8.2) * sx;
+        const y = 3.8 + r() * 14.2;
         q.setFromEuler(new Euler(r() * 3.14, r() * 3.14, r() * 3.14));
-        const sz = 0.16 + r() * 0.24;
-        this.set(S.CROWD, i, [cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad * 0.85], q, [sz * 1.5, sz * 0.45, sz * 0.65], r() * 0.8, r() > 0.45 ? 1.0 : 0.22);
+        const sz = 0.16 + r() * 0.16;
+        this.set(S.CROWD, i, [cx + Math.cos(a) * radX, y, cz + Math.sin(a) * 8.8], q, [sz * 1.35, 0.042, sz * 0.85], r() * 0.78, r() > 0.48 ? 0.92 : 0.18);
+      }
+    }
+
+    // 8) 1780..1793 — SECRET EMERALD CITADEL MONOLITH EASTER EGG (tucked on the right clearing edge!)
+    const sxPos = 8.8 * sx, szPos = -11.2;
+    for (let k = 0; k < 14; k++) {
+      const i = 1780 + k;
+      if (k < 2) {
+        this.set(S.CROWD, i, [sxPos, 0.25 + k * 0.42, szPos], new Quaternion(), [1.3 - k * 0.22, 0.24, 1.3 - k * 0.22], 0.3, 0.55);
+      } else if (k < 10) {
+        // Sculpted obsidian-emerald shrine pillar core
+        const u = (k - 2) / 7;
+        this.set(S.CROWD, i, [sxPos, 1.15 + u * 3.6, szPos], new Quaternion(), [0.58 - u * 0.14, 0.34, 0.42 - u * 0.08], 0.38 + u * 0.3, k % 2 === 0 ? 1.0 : 0.45);
+      } else if (k === 13) {
+        // Hovering emerald iron-mask diamond sigil beacon
+        q.setFromEuler(new Euler(0.72, 0.78, 0.72));
+        this.set(S.CROWD, i, [sxPos, 5.95, szPos], q, [0.46, 0.46, 0.46], 0.75, 1.0);
+      } else {
+        // Three small orbiting emerald rune shards circling the monolith
+        const a = ((k - 10) / 3) * Math.PI * 2;
+        q.setFromEuler(new Euler(0.4, a, 0.3));
+        this.set(S.CROWD, i, [sxPos + Math.cos(a) * 1.15, 3.8 + Math.sin(a * 2) * 0.35, szPos + Math.sin(a) * 1.15], q, [0.18, 0.42, 0.12], 0.6, 1.0);
       }
     }
   }

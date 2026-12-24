@@ -5,8 +5,15 @@
  * - UI clicks, web-shoot ("thwip"), chapter whooshes, blackout impacts, and clock ticks are synthesized live with
  *   zero extra network requests so they fire with instant latency.
  */
-const AUDIO_URL = '/theme-audio.webm';
+const AUDIO_M4A = '/theme-audio.m4a';
+const AUDIO_WEBM = '/theme-audio.webm';
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+function pickAudioUrl(el: HTMLAudioElement): string {
+  // Prefer AAC-LC (.m4a) for universal iOS Safari / iOS Chrome / Desktop Chrome / Brave support
+  if (el.canPlayType('audio/mp4; codecs="mp4a.40.2"') || el.canPlayType('audio/aac')) return AUDIO_M4A;
+  return AUDIO_WEBM;
+}
 
 function makeNoiseBuffer(ctx: BaseAudioContext, seconds = 1): AudioBuffer {
   const len = Math.floor(ctx.sampleRate * seconds);
@@ -41,6 +48,8 @@ export class Score {
   private lastT = 0;
   private wired = false;
   private hiddenBound = false;
+  private mediaFallback = false;
+  private triedAlt = false;
   on = false;
   ready = false;
 
@@ -68,40 +77,55 @@ export class Score {
     clip.connect(c.destination);
 
     // Music chain: <audio> -> filter -> analyser -> musicGain -> compressor
-    const el = new Audio(AUDIO_URL);
+    const el = new Audio();
     el.loop = true;
     el.preload = 'auto';
-    el.crossOrigin = 'anonymous';
+    el.setAttribute('playsinline', '');
+    el.setAttribute('webkit-playsinline', '');
+    (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
     el.volume = 1;
+    el.src = pickAudioUrl(el);
+    el.addEventListener('error', () => {
+      if (this.triedAlt) return;
+      this.triedAlt = true;
+      el.src = el.src.includes('.m4a') ? AUDIO_WEBM : AUDIO_M4A;
+      if (this.on) void el.play().catch(() => {});
+    });
     this.el = el;
 
-    const src = c.createMediaElementSource(el);
-    const filter = c.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 18000;
-    filter.Q.value = 0.7;
+    try {
+      const src = c.createMediaElementSource(el);
+      const filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 18000;
+      filter.Q.value = 0.7;
 
-    const analyser = c.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.72;
+      const analyser = c.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.72;
 
-    const musicGain = c.createGain();
-    musicGain.gain.value = 0;
+      const musicGain = c.createGain();
+      musicGain.gain.value = 0;
 
-    src.connect(filter);
-    filter.connect(analyser);
-    analyser.connect(musicGain);
-    musicGain.connect(comp);
+      src.connect(filter);
+      filter.connect(analyser);
+      analyser.connect(musicGain);
+      musicGain.connect(comp);
+
+      this.musicFilter = filter;
+      this.analyser = analyser;
+      this.fft = new Uint8Array(analyser.frequencyBinCount) as Uint8Array<ArrayBuffer>;
+      this.musicGain = musicGain;
+    } catch {
+      this.mediaFallback = true;
+      el.volume = 0.68;
+    }
 
     // SFX chain stays bright and crisp even during blackout filter ducks.
     const fxGain = c.createGain();
     fxGain.gain.value = 0.9;
     fxGain.connect(comp);
 
-    this.musicFilter = filter;
-    this.analyser = analyser;
-    this.fft = new Uint8Array(analyser.frequencyBinCount) as Uint8Array<ArrayBuffer>;
-    this.musicGain = musicGain;
     this.fxGain = fxGain;
     this.noiseBuf = makeNoiseBuffer(c, 1);
     this.wired = true;
@@ -117,15 +141,18 @@ export class Score {
     }
   }
 
-  /** Attempt to start playback; returns true if playing, false if blocked by browser autoplay policy. */
+  /** Attempt to start playback synchronously within the current gesture tick (required by iOS Safari / Chrome). */
   async start(): Promise<boolean> {
     try {
       this.wire();
       this.on = true;
-      await this.ctx!.resume().catch(() => {});
-      await this.el!.play();
+      if (this.mediaFallback && this.el) this.el.volume = 0.68;
+      // Invoke resume() and play() synchronously in the same call stack before awaiting!
+      const pResume = this.ctx!.resume().catch(() => {});
+      const pPlay = this.el!.play();
+      await Promise.all([pResume, pPlay]);
       this.swell();
-      return this.ctx!.state === 'running' && !this.el!.paused;
+      return !this.el!.paused && (this.mediaFallback || this.ctx!.state === 'running');
     } catch {
       return false;
     }
@@ -140,10 +167,12 @@ export class Score {
     try {
       this.wire();
       this.on = true;
-      await this.ctx!.resume().catch(() => {});
-      await this.el!.play().catch((err) => {
+      if (this.mediaFallback && this.el) this.el.volume = 0.68;
+      const pResume = this.ctx!.resume().catch(() => {});
+      const pPlay = this.el!.play().catch((err) => {
         console.warn('theme audio playback failed:', err);
       });
+      await Promise.all([pResume, pPlay]);
       this.swell();
       this.click();
       return true;
@@ -154,19 +183,28 @@ export class Score {
   }
 
   private swell() {
-    if (!this.ctx || !this.musicGain || !this.el) return;
+    if (!this.ctx || !this.el) return;
+    if (this.mediaFallback) {
+      this.el.volume = 0.68;
+      if (this.el.paused && this.on) this.el.play().catch(() => {});
+      return;
+    }
+    if (!this.musicGain) return;
     const t = this.ctx.currentTime;
     void this.ctx.resume().catch(() => {});
     if (this.el.paused && this.on) this.el.play().catch(() => {});
     this.musicGain.gain.cancelScheduledValues(t);
+    this.musicGain.gain.setValueAtTime(this.musicGain.gain.value, t);
     this.musicGain.gain.setTargetAtTime(0.62, t, 0.22);
   }
 
   private hush(pauseOnly: boolean) {
-    if (!this.ctx || !this.musicGain || !this.el) return;
-    const t = this.ctx.currentTime;
-    this.musicGain.gain.cancelScheduledValues(t);
-    this.musicGain.gain.setTargetAtTime(0, t, 0.1);
+    if (!this.ctx || !this.el) return;
+    if (this.musicGain && !this.mediaFallback) {
+      const t = this.ctx.currentTime;
+      this.musicGain.gain.cancelScheduledValues(t);
+      this.musicGain.gain.setTargetAtTime(0, t, 0.1);
+    }
     const el = this.el;
     setTimeout(() => {
       if (!this.on || (pauseOnly && document.hidden)) {
@@ -324,10 +362,10 @@ export class Score {
 
 /** Diagnostic report for window.__film.measureScore(). */
 export async function measureScore() {
-  const res = await fetch(AUDIO_URL, { method: 'HEAD' });
+  const res = await fetch(AUDIO_M4A, { method: 'HEAD' });
   return {
     track: {
-      url: AUDIO_URL,
+      url: AUDIO_M4A,
       ok: res.ok ? 1 : 0,
       status: res.status,
       bytes: Number(res.headers.get('content-length') || 0),

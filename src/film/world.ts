@@ -6,10 +6,10 @@ import {
 } from 'three';
 import * as G from './shaders';
 import { DOOM_TAGS, VERDICT_SHORT, type Record_ } from './data';
-import { Layouts, S, STATE_COUNT, rng } from './states';
+import { Layouts, S, STATE_COUNT, rng, treeSpanX } from './states';
 import { CameraPath, blankLook, clamp, flatAt, isCut, lampsAt, lookAt_, moveAt, powerAt, smooth, waveAt, CUT, type Lamp } from './timeline';
 import { WebSwingRig, evaluateWebSwing } from './webRig';
-import { WorldTreeRig, TREE_POS } from './worldTree';
+import { WorldTreeRig, TREE_ANCHORS, TREE_POS } from './worldTree';
 
 type U = Record<string, IUniform>;
 const V = [0, 1, 2, 3].map(() => new Vector3()), HALF = new Vector3(0.5, 0.5, 0.5), FLIP = new Matrix4().makeScale(1, -1, 1), SNAP = new Matrix4();   // scratch, so a frame allocates next to nothing
@@ -106,7 +106,7 @@ export class World {
   private layoutTex: DataTexture; private infoTex: DataTexture; private doomInfoTex: DataTexture;
   private w = 1; private h = 1; private aspect = 1; private boot = 0; private jolt = 0; private wasCut = false; private lastT = 0; private speed = 0;
   private doomTarget = 0; private doom = 0; private doomWave = 0; private scrollActive = 0;
-  tier = 2; pointer = new Vector2(); private lean = new Vector2(); private stir = new Vector2(); private wasAt = new Vector2(); private sway = new Vector2(); hover = -1; hoverBranch = -1;
+  tier = 2; pointer = new Vector2(); private lean = new Vector2(); private stir = new Vector2(); private wasAt = new Vector2(); private sway = new Vector2(); hover = -1; hoverGroup = -1;
   readonly center = new Vector3();
 
   constructor(canvas: HTMLCanvasElement, readonly rec: Record_, font: string, tier: number) {
@@ -147,7 +147,7 @@ export class World {
       uLayout: { value: this.layoutTex }, uInfo: { value: this.infoTex }, uAtlas: { value: atlas(font) },
       uA: { value: 0 }, uB: { value: 1 }, uT: { value: 0 }, uStagger: { value: 0 }, uFall: { value: 0 }, uSpin: { value: 0 }, uFlip: { value: 0 }, uPart: { value: 0 }, uAim: { value: new Vector3(0, 0, -1) }, uFloat: { value: 1 },
       uIncursion: { value: 0 }, uIncursionOn: { value: 0 }, uIncursionT: { value: 0 },
-      uTreeOn: { value: 0 }, uTreeT: { value: 0 }, uHoverBranch: { value: -1 },
+      uTreeOn: { value: 0 }, uTreeT: { value: 0 }, uHoverGroup: { value: -1 }, uShrinePos: { value: new Vector3(8.8 * treeSpanX(this.aspect), 3.8, -11.2) },
       uShadow: { value: null }, uShadowMat: { value: new Matrix4() }, uShadowTexel: { value: 1 / 2048 }, uShadowOn: { value: 1 },
       uLamp: { value: [0, 1, 2, 3].map(() => new Vector4(0, 0, 0, 9)) }, uLampColor: { value: [0, 1, 2, 3].map(() => new Vector3()) },
       uMirror: { value: null }, uMirrorOn: { value: 1 }, uCenter: { value: new Vector3() }, uScale: { value: 1 },
@@ -183,6 +183,9 @@ export class World {
     this.dust = new Points(dg, mat(G.POINT_VERT, G.POINT_FRAG, { ...this.view, uDust: { value: 1 }, uDustF: { value: 1 } }, add)); this.dust.frustumCulled = false; this.dust.renderOrder = 4;
 
     this.worldTree = new WorldTreeRig();
+    const sx0 = treeSpanX(this.aspect);
+    TREE_ANCHORS[0].set(-6.8 * sx0, 10.6, -9.2);
+    TREE_ANCHORS[1].set(6.8 * sx0, 10.8, -9.2);
 
     this.webMat = mat(G.WEB_VERT, G.WEB_FRAG, { ...this.view, uWebPulse: { value: 0 }, uWebAlpha: { value: 0.4 } }, add);
     this.web = new LineSegments(tensionWeb(), this.webMat); this.web.frustumCulled = false; this.web.renderOrder = 3;
@@ -252,7 +255,16 @@ export class World {
     if (!force && w === this.w && h === this.h) return;
     const aspect = w / h, wordMoved = Math.abs(aspect - this.aspect) > 0.004;
     this.w = w; this.h = h; this.aspect = aspect;
-    if (wordMoved) { this.layouts.cloud(aspect); this.layoutTex.needsUpdate = true; this.path.build(aspect); }
+    if (wordMoved) {
+      const sx = treeSpanX(aspect);
+      this.layouts.cloud(aspect);
+      this.layouts.speedTunnel(aspect);
+      this.layoutTex.needsUpdate = true;
+      this.path.build(aspect);
+      TREE_ANCHORS[0].set(-6.8 * sx, 10.6, -9.2);
+      TREE_ANCHORS[1].set(6.8 * sx, 10.8, -9.2);
+      (this.u.uShrinePos.value as Vector3).set(8.8 * sx, 3.8, -11.2);
+    }
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.dpr)); this.renderer.setSize(w, h, false);
     const W = Math.floor(w * Math.min(devicePixelRatio, t.dpr)), H = Math.floor(h * Math.min(devicePixelRatio, t.dpr));
     this.rtMain?.dispose(); this.rtMirror?.dispose(); this.rtShadow?.depthTexture?.dispose(); this.rtShadow?.dispose(); this.bloom.forEach((b) => b.dispose());
@@ -316,11 +328,11 @@ export class World {
     u.uIncursion.value = incSlam;
     u.uIncursionT.value = o.still ? 0 : time;
 
-    // Act 07 1,794-block Timeline World Tree activation & whole-branch hover highlight
+    // Act 07 1,794-block Timeline World Tree activation & whole-group hover highlight
     const treeOn = smooth(6.78, 7.12, T) * (1 - smooth(7.72, 8.02, T));
     u.uTreeOn.value = treeOn;
     u.uTreeT.value = o.still ? 0 : time;
-    u.uHoverBranch.value = treeOn > 0.2 ? this.hoverBranch : -1;
+    u.uHoverGroup.value = treeOn > 0.2 ? this.hoverGroup : -1;
 
     // Evaluate scroll-synced dual POV web page-pull state from exact MOVES transition windows
     const ws = evaluateWebSwing(T, o.still || cut, this.webSwing.state);
@@ -393,7 +405,7 @@ export class World {
     pos.needsUpdate = lk.needsUpdate = true;
     const treeAlpha = smooth(6.74, 7.12, T) * (1 - smooth(7.84, 8.12, T));
     const treeReveal = smooth(6.78, 7.36, T);
-    this.worldTree.update(c.quaternion, time, treeAlpha, this.doom, o.beat, this.h, treeReveal);
+    this.worldTree.update(c.quaternion, time, treeAlpha, this.doom, o.beat, this.h, treeReveal, treeSpanX(this.aspect));
     (u.uLamp.value as Vector4[])[3].set(TREE_POS.x, 6.4, TREE_POS.z + 5, 26);
     const pg = smooth(7.2, 7.62, T);
     const lR = this.doom > 0.5 ? 0.14 : 0.42 + 0.2 * (1 - pg);
@@ -435,7 +447,7 @@ export class World {
     let best = Infinity, hit = -1;
     for (let i = 0; i < this.layouts.n; i++) {
       this.layouts.get(state, i, p, q, h); q.invert();
-      lo.copy(o).sub(p); if (lo.lengthSq() > 9e3) continue;
+      lo.copy(o).sub(p); if (lo.lengthSq() > 1.6e4) continue;
       lo.applyQuaternion(q); ld.copy(d).applyQuaternion(q);
       let t0 = 0, t1 = best;
       for (const a of ['x', 'y', 'z'] as const) {

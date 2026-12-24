@@ -1,4 +1,5 @@
 import './style.css';
+import { Score } from './audio';
 import { loadRecord, describe, describeTree } from './film/data';
 import type { World } from './film/world';
 import { ledger, reserve } from './ledger';
@@ -66,7 +67,7 @@ async function film() {
   let doom = false;
   const face = 'Anybody, sans-serif';
   const late = new Promise<never>((_, no) => setTimeout(no, 20000, new Error('the film files are too slow to arrive')));
-  const [{ World }, tl, { stepCount }, rec] = await Promise.race([late, Promise.all([
+  const [{ World }, tl, { stepCount, TREE_RANGES }, rec] = await Promise.race([late, Promise.all([
     import('./film/world'), import('./film/timeline'), import('./film/states'), loadRecord(),
     document.fonts.load(`800 58px ${face}`), document.fonts.load(`600 36px ${face}`),
   ])]);
@@ -74,22 +75,18 @@ async function film() {
   const forced = new URLSearchParams(location.search).get('tier');
   world = new World(canvas, rec, face, forced ? +forced : startingTier()); await world.warm();
 
-  /* sound defaults ON; if browser autoplay policy blocks initial audio, unlock seamlessly on first gesture */
+  /* sound defaults ON; if browser autoplay policy blocks initial audio, unlock synchronously on first gesture */
   const sound = $<HTMLButtonElement>('#sound'), soundLabel = $('#sound span');
   const listen = $<HTMLButtonElement>('#listen');
-  let score: import('./audio').Score | undefined;
+  let score: Score | undefined;
   let wantsSound = true, soundBlocked = false, unlockBound = false;
   const syncSoundUI = (on: boolean) => {
     sound.setAttribute('aria-pressed', String(on));
     soundLabel.textContent = on ? 'sound on' : 'sound off';
     listen.textContent = on ? 'stop it' : 'play it';
   };
-  const ensureScore = async () => {
-    if (!score) {
-      const c = new AudioContext({ latencyHint: 'interactive' });
-      c.resume().catch(() => {});
-      score = new (await import('./audio')).Score(c);
-    }
+  const ensureScore = () => {
+    if (!score) score = new Score();
     return score;
   };
   const unbindUnlock = () => {
@@ -98,15 +95,15 @@ async function film() {
     removeEventListener('pointerdown', onUnlock, true);
     removeEventListener('keydown', onUnlock, true);
     removeEventListener('touchend', onUnlock, true);
+    removeEventListener('click', onUnlock, true);
   };
   const onUnlock = (e: Event) => {
     if (!wantsSound || paused) return;
     if ((e.target as Element | null)?.closest?.('#sound,#listen,#pause')) return;
-    void (async () => {
-      const sc = await ensureScore();
-      const ok = await sc.start();
+    const sc = ensureScore();
+    void sc.start().then((ok) => {
       if (ok) { soundBlocked = false; unbindUnlock(); }
-    })();
+    });
   };
   const bindUnlock = () => {
     if (unlockBound) return;
@@ -114,27 +111,29 @@ async function film() {
     addEventListener('pointerdown', onUnlock, { capture: true, passive: true });
     addEventListener('keydown', onUnlock, { capture: true, passive: true });
     addEventListener('touchend', onUnlock, { capture: true, passive: true });
+    addEventListener('click', onUnlock, { capture: true, passive: true });
   };
   playClick = () => score?.click();
   playWhoosh = () => score?.whoosh();
   syncSoundUI(true);
-  void (async () => {
-    const sc = await ensureScore();
-    if (!wantsSound || paused) return;
-    const ok = await sc.start();
-    if (ok) {
-      soundBlocked = false;
-    } else {
-      soundBlocked = true;
-      bindUnlock();
-    }
-  })();
+  {
+    const sc = ensureScore();
+    void sc.start().then((ok) => {
+      if (!wantsSound || paused) return;
+      if (ok) {
+        soundBlocked = false;
+      } else {
+        soundBlocked = true;
+        bindUnlock();
+      }
+    });
+  }
   sound.addEventListener('click', async () => {
     sound.disabled = true;
-    const sc = await ensureScore();
+    const sc = ensureScore();
     let on: boolean;
     if (wantsSound && soundBlocked && !paused) {
-      // First click on the sound button when autoplay was blocked should start playback, not mute it
+      // First click on the sound button when autoplay was blocked should start playback synchronously
       const ok = await sc.start();
       soundBlocked = !ok;
       on = true;
@@ -234,11 +233,21 @@ async function film() {
     }
     return false;
   };
+  const treeGroupOf = (id: number) => {
+    if (id < 0) return -1;
+    if (id >= TREE_RANGES.branchesStart && id < TREE_RANGES.branchesEnd) return Math.floor((id - TREE_RANGES.branchesStart) / TREE_RANGES.branchSize);
+    if (id >= TREE_RANGES.obelisksStart && id < TREE_RANGES.plinthsStart) return 10 + Math.floor((id - TREE_RANGES.obelisksStart) / 15);
+    if (id >= TREE_RANGES.plinthsStart && id < TREE_RANGES.cratesStart) return 14 + Math.floor((id - TREE_RANGES.plinthsStart) / 40);
+    if (id >= TREE_RANGES.cratesStart && id < TREE_RANGES.orbitStart) return 16;
+    if (id >= TREE_RANGES.shrineStart) return 20;
+    return -1;
+  };
   const show = (x: number, y: number) => {
     const isTree = shown > 6.95 && shown < 7.82;
     const state = shown < 0.4 ? 8 : isTree ? 7 : 0; // S.INCURSION / S.CROWD (World Tree) / S.CLOUD
     const id = canRead(shown) && !overBlockedText(x, y) ? world.pick(x, y, state) : -1;
-    world.hoverBranch = isTree && id >= 540 && id < 1500 ? Math.floor((id - 540) / 120) : -1;
+    world.hoverGroup = isTree ? treeGroupOf(id) : -1;
+    document.body.style.cursor = isTree && id >= TREE_RANGES.shrineStart ? 'pointer' : '';
     if (id !== world.hover) {
       world.hover = id; tag.hidden = id < 0;
       if (id >= 0) {
@@ -257,6 +266,17 @@ async function film() {
       return;
     }
     if ((e.target as Element).closest('textarea,.credits')) return;
+    const isTree = shown > 6.95 && shown < 7.82;
+    if (isTree && !overBlockedText(e.clientX, e.clientY)) {
+      const hit = world.pick(e.clientX, e.clientY, 7);
+      if (hit >= TREE_RANGES.shrineStart) {
+        if (doom) { location.href = '/doom.html'; return; }
+        setDoom(true);
+        world.hover = -1; // force #tag refresh to "CITADEL BREACHED · ENTER REALM"
+        show(e.clientX, e.clientY);
+        return;
+      }
+    }
     show(e.clientX, e.clientY);
     score?.web();
     if (!reduced.matches) {
@@ -290,7 +310,7 @@ async function film() {
     if (dirty) settledAt = now;
     if (dirty || !canRead(T) || ++tick % 8 === 0) { dirty = false; if (px >= 0 || (world.hover >= 0 && !canRead(T))) show(px, py); }
     if (credits.getBoundingClientRect().top <= 0) { seen = 0; return; }                                       // fully covered: draw nothing
-    const key = `${T.toFixed(5)}|${time}|${fade}|${world.hover}|${innerWidth}x${innerHeight}|${world.tier}`;
+    const key = `${T.toFixed(5)}|${time}|${fade}|${world.hover}|${world.hoverGroup}|${innerWidth}x${innerHeight}|${world.tier}`;
     if (key === drawn && (paused || calm) && now - settledAt > 4000) return;                                     // nothing changed: rest
     if (key !== drawn) settledAt = now; drawn = key;
     world.resize();
