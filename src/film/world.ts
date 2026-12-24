@@ -8,6 +8,7 @@ import * as G from './shaders';
 import { DOOM_TAGS, VERDICT_SHORT, type Record_ } from './data';
 import { Layouts, S, STATE_COUNT, rng } from './states';
 import { CameraPath, blankLook, clamp, flatAt, isCut, lampsAt, lookAt_, moveAt, powerAt, smooth, waveAt, CUT, type Lamp } from './timeline';
+import { WebSwingRig, evaluateWebSwing } from './webRig';
 
 type U = Record<string, IUniform>;
 const V = [0, 1, 2, 3].map(() => new Vector3()), HALF = new Vector3(0.5, 0.5, 0.5), FLIP = new Matrix4().makeScale(1, -1, 1), SNAP = new Matrix4();   // scratch, so a frame allocates next to nothing
@@ -118,7 +119,7 @@ export class World {
   private sun = new OrthographicCamera(-1, 1, 1, -1, 1, 220);
   private u: U; private view: U; private mirrorView: U; private shadowView: U;
   private slabs: Mesh; private slabsMat: RawShaderMaterial; private mirrorMat: RawShaderMaterial; private depthMat: RawShaderMaterial;
-  private floor: Mesh; private skyM: Mesh; private skyMirror: Mesh; private people: Points; private peopleMirror: Points; private dust: Points; private coreRig: ReturnType<typeof latencyCore>; private web: LineSegments; private webMat: RawShaderMaterial;
+  private floor: Mesh; private skyM: Mesh; private skyMirror: Mesh; private people: Points; private peopleMirror: Points; private dust: Points; private coreRig: ReturnType<typeof latencyCore>; private webSwing: WebSwingRig; private web: LineSegments; private webMat: RawShaderMaterial;
   private main = new Scene(); private mirrorScene = new Scene(); private depthScene = new Scene(); private fs = new Scene(); private fsMesh: Mesh;
   private rtMain!: WebGLRenderTarget; private rtMirror!: WebGLRenderTarget; private rtShadow!: WebGLRenderTarget; private bloom: WebGLRenderTarget[] = [];
   private mDown: RawShaderMaterial; private mUp: RawShaderMaterial; private mFinal: RawShaderMaterial;
@@ -126,7 +127,7 @@ export class World {
   private lamps: Lamp[] = [0, 1, 2].map(() => ({ pos: new Vector3(), on: 0 }));
   private layoutTex: DataTexture; private infoTex: DataTexture; private doomInfoTex: DataTexture;
   private w = 1; private h = 1; private aspect = 1; private boot = 0; private jolt = 0; private wasCut = false; private lastT = 0; private speed = 0;
-  private doomTarget = 0; private doom = 0; private doomWave = 0;
+  private doomTarget = 0; private doom = 0; private doomWave = 0; private scrollActive = 0;
   tier = 2; pointer = new Vector2(); private lean = new Vector2(); private stir = new Vector2(); private wasAt = new Vector2(); private sway = new Vector2(); hover = -1;
   readonly center = new Vector3();
 
@@ -207,7 +208,9 @@ export class World {
     this.webMat = mat(G.WEB_VERT, G.WEB_FRAG, { ...this.view, uWebPulse: { value: 0 }, uWebAlpha: { value: 0.4 } }, add);
     this.web = new LineSegments(tensionWeb(), this.webMat); this.web.frustumCulled = false; this.web.renderOrder = 3;
 
-    this.main.add(this.skyM, this.slabs, this.floor, this.coreRig.g, this.web, this.dust, this.people);
+    this.webSwing = new WebSwingRig(this.layouts);
+
+    this.main.add(this.skyM, this.slabs, this.floor, this.coreRig.g, this.web, this.webSwing.group, this.dust, this.people);
     this.mirrorScene.add(this.skyMirror, mesh(g, this.mirrorMat, 1), this.peopleMirror);
     this.depthScene.add(mesh(g, this.depthMat, 0));
     for (const s of [this.main, this.mirrorScene, this.depthScene, this.fs]) s.matrixWorldAutoUpdate = false;
@@ -299,7 +302,21 @@ export class World {
     const m = moveAt(T);
     u.uA.value = m.a; u.uB.value = m.b; u.uT.value = m.t; u.uStagger.value = m.stagger; u.uFall.value = m.fall; u.uSpin.value = m.spin; u.uFlip.value = m.flip; u.uPart.value = m.part;
 
-    // camera: on the path, plus a little lean towards the pointer (at the ending only its movement counts: stir the word and it comes apart, stop and it reads again)
+    // Evaluate scroll-synced dual POV web page-pull state from exact MOVES transition windows
+    const ws = evaluateWebSwing(T, o.still || cut, this.webSwing.state);
+    const velNow = dt > 0 ? Math.abs(T - this.lastT) / dt : 0; this.lastT = T;
+    this.speed = o.still ? 0 : this.speed * 0.85 + Math.min(1, velNow * 0.65) * 0.15;
+    // Web is ONLY visible while actively scrolling (snaps on quickly, decays cleanly in ~0.4s once stopped!)
+    if (o.still || cut) {
+      this.scrollActive = 0;
+    } else if (velNow > 0.018) {
+      this.scrollActive += (1 - this.scrollActive) * (1 - Math.exp(-Math.max(dt, 0.016) * 20));
+    } else {
+      this.scrollActive *= Math.exp(-Math.max(dt, 0.016) * 5.2);
+      if (this.scrollActive < 0.01) this.scrollActive = 0;
+    }
+
+    // camera: on the path, plus pointer lean & accelerating POV web-pull lunge/bank
     const v = this.path.at(T, this.camV), k = 1 - Math.exp(-dt * 3.2);
     this.lean.x += ((o.still ? 0 : this.pointer.x) - this.lean.x) * k; this.lean.y += ((o.still ? 0 : this.pointer.y) - this.lean.y) * k;
     const end = smooth(8.45, 8.6, T), open = 1 - smooth(0.2, 0.6, T), amt = (0.28 + open * 1.6) * (1 - end), calmS = Math.exp(-dt * 1.7);
@@ -308,8 +325,14 @@ export class World {
     const c = this.cam;
     c.position.set(v[0], v[1], v[2]); const look = V[0].set(v[3], v[4], v[5]);
     const dir = V[1].copy(look).sub(c.position), right = V[2].set(-dir.z, 0, dir.x).normalize();
-    c.position.addScaledVector(right, this.lean.x * amt + this.sway.x * end * 7); c.position.y = Math.max(0.3, c.position.y + this.lean.y * amt * 0.45 + this.sway.y * end * 3);
-    c.up.set(0, 1, 0); c.lookAt(look); c.fov = v[6]; c.aspect = this.w / this.h; c.updateProjectionMatrix(); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    const fwdPull = V[3].copy(dir).normalize();
+    c.position.addScaledVector(right, this.lean.x * amt + this.sway.x * end * 7 + ws.sway * this.scrollActive);
+    c.position.addScaledVector(fwdPull, -ws.bgDepth);
+    c.position.y = Math.max(0.3, c.position.y + this.lean.y * amt * 0.45 + this.sway.y * end * 3 - Math.abs(ws.sway) * 0.2 * this.scrollActive);
+    c.up.set(0, 1, 0); c.lookAt(look);
+    if (Math.abs(ws.roll) > 0.0005 && this.scrollActive > 0.01) c.rotateZ(ws.roll * this.scrollActive);
+    c.fov = v[6] + ws.fovKick * this.scrollActive; c.aspect = this.w / this.h; c.updateProjectionMatrix(); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    this.webSwing.update(c.position, c.quaternion, time, this.doom, this.scrollActive, m);
     const vp = this.view.viewProj.value as Matrix4; vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     (this.view.uInvViewProj.value as Matrix4).copy(vp).invert(); (this.view.uEye.value as Vector3).copy(c.position); (this.view.uEyeP.value as Vector3).copy(c.position);
     const mvp = this.mirrorView.viewProj.value as Matrix4; mvp.multiplyMatrices(vp, FLIP);
@@ -369,8 +392,6 @@ export class World {
       for (let i = this.bloom.length - 1; i > 0; i--) { const q = this.mUp.uniforms, b = this.bloom[i]; q.uTex.value = b.texture; q.uTexel.value.set(1 / b.width, 1 / b.height); q.uGain.value = 0.9; this.blit(this.mUp, this.bloom[i - 1]); }
     }
     this.boot = Math.min(1, this.boot + dt / 0.9);
-    const vel = dt > 0 ? Math.abs(T - this.lastT) / dt : 0; this.lastT = T;
-    this.speed = o.still ? 0 : this.speed * 0.85 + Math.min(1, vel * 0.65) * 0.15;
     const f = this.mFinal.uniforms; f.uTex.value = this.rtMain.texture; f.uBloom.value = this.bloom[0]?.texture ?? null;
     f.uExposure.value = L.exposure[0]; f.uVignette.value = L.vignette[0]; f.uGrain.value = L.grain[0]; f.uScrim.value = L.scrim[0]; f.uBloomGain.value = 0.55 - 0.4 * flatAt(T); f.uSeed.value = o.still ? 0 : time % 100; f.uJolt.value = this.jolt * this.jolt; f.uSpeed.value = this.speed; f.uDoomPost.value = this.doom; f.uFade.value = o.fade * (o.still ? 1 : smooth(0, 1, this.boot));
     this.blit(this.mFinal, null);
@@ -394,5 +415,6 @@ export class World {
     }
     return hit;
   }
+  get swingState() { return this.webSwing.state; }
   get stats() { return { calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, w: this.rtMain.width, h: this.rtMain.height }; }
 }

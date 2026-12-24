@@ -117,6 +117,7 @@ export class Layouts {
     p.set(d[at], d[at + 1], d[at + 2]);
     q.set(d[at + row], d[at + row + 1], d[at + row + 2], d[at + row + 3]);
     h.set(d[at + row * 2], d[at + row * 2 + 1], d[at + row * 2 + 2]);
+    return d[at + row * 2 + 3]; // morph delay (b2.w)
   }
 
   private shuffled(r: () => number, n: number) {

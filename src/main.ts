@@ -188,7 +188,7 @@ async function film() {
     const calm = reduced.matches, goal = calm ? still(target) : target;
     if (calm ? goal !== shown && cutTo < 0 : Math.abs(goal - shown) > 1.15 && cutTo < 0) cutTo = goal;      // far jumps are a film cut, not a fast forward
     if (cutTo >= 0) { fade -= dt * 6; if (fade <= 0) { shown = goal; cutTo = -1; fade = 0; } } else fade = Math.min(1, fade + dt * 4);
-    if (!calm && cutTo < 0) { shown += (goal - shown) * (1 - Math.exp(-dt * 7.5)); if (Math.abs(goal - shown) < 0.00004) shown = goal; }
+    if (!calm && cutTo < 0) { shown += (goal - shown) * (1 - Math.exp(-dt * 9.4)); if (Math.abs(goal - shown) < 0.00004) shown = goal; }
     if (!paused && !calm) time += dt;
     const T = shown; ui(calm ? target : T);
     score?.update(T, tl.isCut(T));
@@ -200,6 +200,8 @@ async function film() {
     if (key !== drawn) settledAt = now; drawn = key;
     world.resize();
     world.render(T, time, dt, { beat: score?.beat() ?? 0, still: calm, fade });
+    const sw = world.swingState;
+    root.style.setProperty('--page-pull', (calm || !sw.active ? 0 : sw.bgPull).toFixed(3));
     if (!root.classList.contains('running')) root.classList.add('running');
     if (!forced && dt > 0 && dt < 0.1 && document.visibilityState === 'visible') {                              // late frames: step quality down, wait, look again
       seen++; if (seen > 20) slow = slow * 0.97 + (dt > 0.0205 ? 0.03 : 0);

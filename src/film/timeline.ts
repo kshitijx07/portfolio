@@ -11,7 +11,7 @@ export const smooth = (a: number, b: number, x: number) => { const t = clamp((x 
 /* ------------------------------------------------------------------ which layout becomes which, and when */
 interface Move { at: [number, number]; a: number; b: number; stagger: number; fall: number; spin: number; flip: number; part: number; t: number }
 const go = (from: number, to: number, a: number, b: number, stagger: number, o: Partial<Move> = {}): Move => ({ at: [from, to], a, b, stagger, fall: 0, spin: 0, flip: 0, part: 0, t: 0, ...o });
-const MOVES: Move[] = [
+export const MOVES: Move[] = [
   go(0.52, 1.14, S.CLOUD, S.HOUSE, 0.9, { spin: 1, part: 5 }),
   go(1.72, 2.2, S.HOUSE, S.RUIN, 0.7, { fall: 1, part: 3.4 }),
   go(2.74, 3.42, S.RUIN, S.TOWERS, 1.6, { part: 3 }),

@@ -191,6 +191,9 @@ html.doom .brand .emblem { color: var(--amber); filter: drop-shadow(0 0 10px rgb
   bottom: max(9svh, 4.4rem); max-width: min(88vw, 35rem);
   background: none; border: 0; box-shadow: none; padding: 0;
   text-shadow: -2px 0 rgb(235 69 60 / .58), 2px 0 rgb(35 113 187 / .58), 0 4px 26px rgb(0 0 0 / .82);
+  transform: perspective(900px) translate3d(0, calc(var(--page-pull, 0) * 42px), calc(var(--page-pull, 0) * -360px)) scale(calc(1 - var(--page-pull, 0) * 0.24));
+  filter: blur(calc(var(--page-pull, 0) * 4px));
+  transition: opacity .35s var(--out), transform .11s linear, filter .11s linear;
 }
 .film .cue.plate.left { left: calc(env(safe-area-inset-left) + var(--pad)); text-align: left; }
 .film .cue.plate.right { right: calc(env(safe-area-inset-right) + clamp(2.8rem, 6vw, 5.5rem)); text-align: right; }
